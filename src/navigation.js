@@ -1,3 +1,7 @@
+import { upstairs } from './links.js'
+import { aperture, cellarLevel, descents, sublevelRoutes } from '../map/teaching/sublevel.js'
+import { hallRoutes, inTheatre, gates } from '../map/teaching/theatre.js'
+import { localRoutes, residenceFloor } from '../map/residence/routes.js'
 import { wing, schoolRoutes } from './classrooms.js'
 import { len } from './core.js'
 import { canStand, surface } from './motion.js'
@@ -42,18 +46,85 @@ function straight(a, b) {
   for (let i = 1; i <= n; i++) {
     const x = a.x + ((b.x - a.x) * i) / n,
       z = a.z + ((b.z - a.z) * i) / n
-    if (!canStand(x, z, surface(x, z, 0.24), 0.44)) return false
+    const y = surface(x, z, 0.24)
+    if (y < -0.44 || !canStand(x, z, y, 0.44)) return false
+    if (
+      n > 10 &&
+      (!canStand(x + 0.05, z, y, 0.44) ||
+        !canStand(x - 0.05, z, y, 0.44) ||
+        !canStand(x, z + 0.05, y, 0.44) ||
+        !canStand(x, z - 0.05, y, 0.44))
+    )
+      return false
   }
   return true
 }
-refreshEdges(grid, paths, canStand, straight)
+refreshEdges(
+  grid,
+  paths,
+  (x, z, y) => canStand(x, z, y) && (!aperture(x, z) || surface(x, z, 0.24) > -0.44),
+  straight,
+)
+export const dormRoutes = localRoutes(canStand, surface)
 export const rooms = schoolRoutes(
   (x, z, y) => canStand(x, z, y, 0.37) && Math.abs(surface(x, z, y + 0.33) - y) < 0.35,
 )
+export const theatre = hallRoutes(canStand, surface)
+export const lowerRoutes = sublevelRoutes(canStand, surface)
+function staircase(a, b) {
+  const rising = cellarLevel(a),
+    top = rising ? b : a,
+    bottom = rising ? a : b
+  if (Math.abs(top.y) > 0.55) return null
+  const score = (r) => len(r[0], top) + len(r.at(-1), bottom)
+  for (const steps of [...descents].sort((p, q) => score(p) - score(q))) {
+    const approach = rising ? groundPath(steps[0], top) : groundPath(top, steps[0])
+    if (!approach) continue
+    const basement = rising
+      ? lowerRoutes.path(bottom, steps.at(-1))
+      : lowerRoutes.path(steps.at(-1), bottom)
+    if (!basement) continue
+    return rising
+      ? [...basement, ...steps.slice(0, -1).reverse(), ...approach]
+      : [...approach, ...steps.slice(1), ...basement]
+  }
+  return null
+}
+const upperPath = upstairs(canStand, surface, dormRoutes, trail)
 export function trail(a, pin) {
-  const row = wing(a)
-  if (pin && row !== -1 && row === wing(pin)) return rooms.path(a, pin, row)
-  if (!pin || pin.y > 1 || Math.abs(a.y) > 1) return null
+  if (!pin) return null
+  if (a.y > 1 || pin.y > 1) {
+    const floor = wing(a)
+    if (floor !== -1 && floor === wing(pin)) {
+      const room = rooms.path(a, pin, floor)
+      if (room) return room
+    }
+    return upperPath(a, pin)
+  }
+  const inside = inTheatre(a),
+    toHall = inTheatre(pin)
+  if (inside && toHall) return theatre.path(a, pin)
+  if (cellarLevel(a) && cellarLevel(pin)) return lowerRoutes.path(a, pin)
+  if ((!inside && cellarLevel(a)) || (!toHall && cellarLevel(pin))) return staircase(a, pin)
+  if ((inside || toHall) && (pin.y < -0.25 || a.y < -0.25)) {
+    const inner = inside ? a : pin,
+      outer = inside ? pin : a
+    if (Math.abs(outer.y) > 1) return null
+    for (const gate of [...gates].sort((a, b) => len(outer, a) - len(outer, b))) {
+      const innerPath = inside ? theatre.path(inner, gate) : theatre.path(gate, inner)
+      if (!innerPath) continue
+      const outerPath = inside ? groundPath(gate, outer) : groundPath(outer, gate)
+      if (outerPath) return inside ? [...innerPath, ...outerPath] : [...outerPath, ...innerPath]
+    }
+    return null
+  }
+  if (pin && residenceFloor(a) >= 0 && residenceFloor(pin) >= 0) {
+    const local = dormRoutes.path(a, pin)
+    if (local) return local
+  }
+  return groundPath(a, pin)
+}
+function groundPath(a, pin) {
   if (straight(a, pin)) return [pin]
   const cost = directions(pin, paths)
   let cur = cell(a.x, a.z),
@@ -98,22 +169,46 @@ export function trail(a, pin) {
 export function updateTrail(g) {
   const a = g.me,
     p = g.pin
-  const row = wing(a)
-  const upstairs = p && row !== -1 && row === wing(p)
-  if (!p || (!upstairs && (Math.abs(a.y) > 1 || p.y > 1)) || a.out) {
+  if (p && !a.out && (a.y < -0.4 || a.y > 1 || p.y < -0.4 || p.y > 1 || g.way?.row === 'indoor')) {
+    const q = g.way
+    const pts = q?.points
+    let offRoute = false
+    if (pts?.length && g.t - q.t > 1.2) {
+      const start = q.prev || q,
+        dest = pts[0],
+        u = dest.x - start.x,
+        v = dest.z - start.z
+      const t = Math.max(
+        0,
+        Math.min(1, ((a.x - start.x) * u + (a.z - start.z) * v) / (u * u + v * v || 1)),
+      )
+      offRoute = Math.hypot(a.x - start.x - t * u, a.z - start.z - t * v) > 2.25
+    }
+    if (
+      !q ||
+      q.pin !== p ||
+      q.row !== 'indoor' ||
+      offRoute ||
+      (!pts && g.t - q.t > 1.5 && len(q, a) > 0.6)
+    ) {
+      g.way = { row: 'indoor', pin: p, t: g.t, x: a.x, z: a.z, points: trail(a, p) }
+    }
+    const points = g.way.points
+    if (points)
+      while (points.length > 1 && len(a, points[0]) < 0.4 && Math.abs(a.y - (points[0].y ?? 0)) < 0.65)
+        g.way.prev = points.shift()
+    return
+  }
+  if (!p || a.out) {
     g.way = null
     return
   }
   const q = g.way
-  if (!q || q.pin !== p || q.row !== row || g.t - q.t > 1.75 || len(q, a) > 7) {
-    g.way = { row, pin: p, x: a.x, z: a.z, t: g.t, points: trail(a, p) }
+  if (!q || q.pin !== p || q.row !== 'ground' || g.t - q.t > 1.75 || len(q, a) > 7) {
+    g.way = { row: 'ground', pin: p, x: a.x, z: a.z, t: g.t, points: trail(a, p) }
   }
   const pts = g.way.points
   if (!pts) return
-  if (upstairs) {
-    rooms.next(a, pts, p.y)
-    return
-  }
   while (pts.length > 1 && len(a, pts[0]) < 1.55 && straight(a, pts[1])) pts.shift()
 }
 export function routeGround(g, a, dest) {

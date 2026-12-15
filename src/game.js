@@ -6,7 +6,10 @@ export * from './navigation.js'
 import { clamp, len, names, colors, houses, uniforms, step, tau, perimeter } from './core.js'
 import { zones, nearest, obstacles, bells, route } from './campus.js'
 import { surface, blocked, canStand, intersects, ground, clear, moveAxis, physics } from './motion.js'
-import { rooms, routeGround } from './navigation.js'
+import { residenceFloor } from '../map/residence/routes.js'
+import { cellarLevel } from '../map/teaching/sublevel.js'
+import { inTheatre } from '../map/teaching/theatre.js'
+import { rooms, dormRoutes, routeGround, theatre, lowerRoutes } from './navigation.js'
 import { wing } from './classrooms.js'
 const [west, east, north, south] = perimeter
 function roll(seed) {
@@ -86,7 +89,13 @@ export class Game {
       base = me.out ? this.pack : me
     const row = wing(base)
     const initial = first && a.id === 1
-    const range = initial ? 12.6 : first ? (a.id <= 3 ? 17.8 : 23 + (a.id % 3) * 4) : 15 + this.rand() * 9
+    const range = initial
+      ? 12.6
+      : first
+        ? a.id <= 3
+          ? 17.8
+          : 23 + (a.id % 3) * 4
+        : 15 + this.rand() * 9
     const direction = first ? Math.atan2(this.area.z - me.z, this.area.x - me.x) : (me.look ?? 0)
     const sign = this.rand() < 0.5 ? -1 : 1
     const side = initial ? 0.46 : ((a.id * 1.81 + this.t * 0.03) % 3.35) - 1.65
@@ -98,7 +107,11 @@ export class Game {
       const x = base.x + d * cos(phi),
         z = base.z + d * sin(phi),
         y = surface(x, z, base.y + 1.47)
-      if (Math.abs(y - base.y) > 1.42 || !canStand(x, z, y, 0.055)) continue
+      if (
+        Math.abs(y - base.y) > (this.area.level === undefined ? 1.42 : 0.64) ||
+        !canStand(x, z, y, 0.055)
+      )
+        continue
       const spot = { x, y, z }
       if (row !== -1 && i < 75 && (wing(spot) !== row || Math.abs(y - base.y) > 0.37)) continue
       if (this.p.some((b) => a !== b && !b.out && len(b, spot) < 3.6)) continue
@@ -148,6 +161,8 @@ export class Game {
       baseZ = cz + Math.sin(phi) * rz - Math.cos(phi) * offset
     let x = baseX,
       z = baseZ
+    // Preserve the exact surface that passed the clearance test.
+    let chosenHeight
     let found = false
     for (let j = 0; j < 110; j++) {
       if (j || !first) {
@@ -176,7 +191,7 @@ export class Game {
       ;[x, z] = at.arrivals[a.id - 1]
     } else if (!this.rule && a.team) {
       const spot = this.entrance(a, first)
-      if (spot) ({ x, z } = spot)
+      if (spot) ({ x, z, y: chosenHeight } = spot)
     }
     if (!a.id && first && at.start) {
       x = at.start[0]
@@ -193,7 +208,11 @@ export class Game {
       blizzard: 0,
       charged: false,
       wait:
-        !this.rule && first && a.team ? (a.id === 1 ? 0.52 : 1.25 + a.id * 0.59 + this.rand() * 0.65) : 0,
+        !this.rule && first && a.team
+          ? a.id === 1
+            ? 0.52
+            : 1.25 + a.id * 0.59 + this.rand() * 0.65
+          : 0,
       returnShot: false,
       wave: 0,
       regen: 0,
@@ -210,7 +229,7 @@ export class Game {
       meetAt: 0,
       react: 0,
       warning: 0,
-      y: surface(x, z, at.y + 1.1),
+      y: chosenHeight ?? surface(x, z, at.y + 1.1),
       hold: 0,
       flying: false,
       lifting: false,
@@ -352,6 +371,30 @@ export class Game {
       const d = Math.max(1, reach)
       let x = (goal.x - a.x) / d,
         z = (goal.z - a.z) / d
+      const floor = residenceFloor(a)
+      const venue = inTheatre(a) && inTheatre(goal)
+      const garage = cellarLevel(a) && cellarLevel(goal)
+      if ((venue || garage || (floor >= 0 && floor === residenceFloor(goal))) && reach > 1.2) {
+        const room = venue ? 'theatre' : garage ? 'lower' : 'dorm',
+          routes = venue ? theatre : garage ? lowerRoutes : dormRoutes
+        const r = a.schoolPath
+        if (!r || r.row !== room || r.until < this.t || len(r, goal) > 1.25) {
+          a.schoolPath = {
+            row: room,
+            x: goal.x,
+            z: goal.z,
+            until: this.t + 0.65,
+            points: routes.path(a, goal),
+          }
+        }
+        const pts = a.schoolPath.points
+        if (pts?.length) {
+          const q = dormRoutes.next(a, pts),
+            delta = Math.max(0.15, len(a, q))
+          a.climb = false
+          return { x: (q.x - a.x) / delta, z: (q.z - a.z) / delta, toss: play && b, sprint: reach > 13 }
+        }
+      }
       const row = wing(a)
       if (row !== -1 && row === wing(goal) && reach > 1.2) {
         const r = a.schoolPath
@@ -440,7 +483,8 @@ export class Game {
     a.theta = dir
     // A nearby challenger occasionally makes two quick throws. The second throw
     // still has its own warning, visibility check and wind-up.
-    const paired = bot && b === this.me && d < 12 && !a.returnShot && r() < [0.04, 0.36, 0.59][this.level]
+    const paired =
+      bot && b === this.me && d < 12 && !a.returnShot && r() < [0.04, 0.36, 0.59][this.level]
     a.returnShot = paired
     const rapid = a.power || a.blizzard
     const quick = !bot && !a.autoAim && a.burst > 0
@@ -703,7 +747,6 @@ export class Game {
       b.z += dt * b.vz
       b.y += dt * b.vy
       if (
-        b.y < -0.32 ||
         blocked(b.x, b.y, b.z, 0.062) ||
         blocked(b.x - b.vx * dt * 0.5, b.y - b.vy * dt * 0.5, b.z - b.vz * dt * 0.5, 0.05)
       ) {

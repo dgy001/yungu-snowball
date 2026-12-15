@@ -1,7 +1,9 @@
+import { openings } from '../map/teaching/sublevel.js'
+import { hallBounds } from '../map/teaching/theatre.js'
 import * as T from 'three'
 import bounceURL from './bounce.webp'
 import artURL from './winterArt.jpg'
-import hallURL from './hall.jpg'
+import hallURL from '../map/residence/lighting.webp'
 import trackURL from './track.jpg'
 import shelterURL from './shelter.webp'
 import schoolURL from './school.webp'
@@ -199,7 +201,7 @@ const buildingShader = `
  if(deck||stairs||kind==14.)base=pigment*(.64+.46*tone);
  if(timber)base=pigment*vec3(1.16,1.04,.88)*(.50+.76*tone);
  float rep=texture2D(grainTex,planar*.96).r;
- if(orig>0.){
+ if(orig>0.&&orig!=127.&&orig!=126.){
    float k=orig>128.?orig-129.:orig-1.;
    vec2 q=orig>128.?clamp(surfaceUV,.0001,.9999):coords;
    vec3 school=fetchTile(schoolMap,vec2(8.,9.),k,q);
@@ -253,7 +255,7 @@ const buildingShader = `
  }
  // Original artwork on the whiteboards and pinboards. The first image
  // occupies two atlas cells. Mirrors are corrected for the facing wall.
- if(kind>=21.){
+ if(kind>=21.&&kind<30.){
    float tile=kind==21.?0.:kind-20.;
    vec2 q=clamp(vec2(1.-surfaceUV.x,surfaceUV.y),.004,.996);
    if(kind==21.)q.x*=2.;
@@ -353,15 +355,235 @@ const buildingShader = `
      totalEmissiveRadiance*=damp;
    }
  }
+ if(orig==126.){
+   frost=0.;
+   float indoor=roof*step(wp.y,13.);
+   if(timber){
+     base=pigment*vec3(1.06,1.,.95)*(.45+.81*tone);
+     nDelta*=.19;rug=.43;
+   }
+   if(kind==33.){
+     base=pigment*(.78+.28*rep+.14*chips.b);
+     nDelta=(chips.rg-.5)*.075;rug=.64;
+   }
+   if(kind==34.){
+     // View-dependent refraction over the tiled floor and six 2.5 m lanes.
+     vec3 eye=normalize(cameraPosition-wp);
+     vec2 ripple=texture2D(iceMap,p*vec2(.25,.54)).rg-.5;
+     vec3 ray=refract(-eye,normalize(vec3(ripple.x*.13,1.,ripple.y*.09)),.75);
+     vec2 xy=p-vec2(143.608,-17.403)+ray.xz*2.20/max(.05,-ray.y);
+     xy.y-=xy.x*.00194;
+     vec2 pool=abs(xy);
+     float lane=abs(mod(xy.y,2.5)-1.25);
+     float lines=max(min(.099-lane,10.51-pool.x),min(.52-lane,.10-abs(pool.x-10.41)));
+     float rim=max(pool.x-12.5,pool.y-8.);
+     float band=smoothstep(-.034,.034,lines)*(1.-smoothstep(7.5,7.65,pool.y));
+     vec2 grid=xy*5.;
+     vec2 gap=smoothstep(vec2(.0),vec2(.026)+fwidth(grid),abs(fract(grid+.5)-.5));
+     vec3 water=mix(vec3(.085,.51,.59),vec3(.005,.09,.15),band);
+     water*=.76+.22*min(gap.x,gap.y)+.12*ripple.x+.18*chips.b;
+     water=mix(water,vec3(.045,.29,.39),smoothstep(-.08,.04,rim));
+     float fresnel=.07+.78*pow(1.-clamp(eye.y,.0,1.),4.);
+     vec2 reflection=p+(ripple*.26-eye.xz)*7.7/max(.11,eye.y);
+     vec2 slots=abs(mod(reflection,vec2(5.,3.8))-vec2(2.5,1.9));
+     float glint=exp(-1.6*slots.x*slots.x-11.*slots.y*slots.y);
+     base=mix(water,vec3(.62,.77,.85)+glint*.56,fresnel);
+     nDelta=ripple*.23;
+     rug=.19;
+   }
+   if(kind==35.){
+     float x=abs(p.x-143.608);
+     float rib=cos(x*64.);
+     base=mix(vec3(.86,.84,.73),vec3(.61,.07,.035),step(7.5,x))*(.85+.15*rib);
+     rug=.38;nDelta*=.13;
+   }
+   if(kind==36.||kind==31.){
+     base=pigment*(.74+.37*rep+.18*chips.r);
+     nDelta=(chips.rg-.5)*.19;
+     rug=.84;
+   }
+   if(kind==13.)frost=.78*smoothstep(.42,.88,ns.y)*(.36+.62*frostPatch)*(1.-roof);
+   if(kind==15.){metal=.34;rug=.51;nDelta*=.12;}
+   totalEmissiveRadiance=base*vec3(.26,.232,.19)*access*indoor;
+   if(wp.x>79.&&wp.x<126.&&wp.z< -10.&&wp.z> -74.&&wp.y<.12){
+      vec2 line=vec2(wp.x/.136,wp.z/1.55);
+      line.y+=fract(floor(line.x)*.633);
+      vec2 seams=1.-smoothstep(vec2(.001),.006+fwidth(line),abs(fract(line+.5)-.5));
+      if(timber)base*=.94+.1*hash(floor(line))-.17*max(seams.x,seams.y);
+      vec3 ray=reflect(normalize(wp-cameraPosition),ns);
+      vec2 light=p+ray.xz*8.35/max(.04,ray.y);
+      vec2 l=abs(mod(light-vec2(84.,-67.),vec2(6.,5.6))-vec2(3.,2.8));
+      float spec=exp(-l.x*l.x*2.-pow(max(0.,l.y-1.),2.)*4.);
+      totalEmissiveRadiance+=vec3(.14,.131,.115)*spec*smoothstep(.09,.61,ray.y);
+      rug=.32;
+   }
+ }
+ if(wp.y<-.24&&orig==126.&&(wp.x<25.3||wp.x>61.1||wp.z> -100.9||wp.z< -119.7)){
+   float floorY=wp.z> -75.5?-5.8:-4.3;
+   float h=wp.y-floorY;
+   if(kind==37.||(timber&&wp.y<-.31)){
+     vec2 joints=abs(mod(wp.xz-vec2(6.8,4.3),4.2)-2.1);
+     base=vec3(.325,.367,.38)*(.65+.24*tone.r+.21*wind.r+.11*rep);
+     if(ns.y<-.9)base=mix(base,vec3(.45,.449,.42),.58);
+     base*=.74+.26*smoothstep(.0,.01+fwidth(joints.x),min(joints.x,joints.y));
+     nDelta=(chips.rg-.5)*.075;rug=.47;
+   }
+   if(kind==38.){
+     float line=1.-smoothstep(.045,.058,abs(h-1.1));
+     base=mix(pigment,vec3(.145,.335,.376),line);
+     base*=mix(.42,.95,smoothstep(.0,.54,h))*(.91+.13*rep);
+     nDelta*=.13;
+   }
+   if(kind==39.){base=pigment;nDelta*=.14;}
+   vec2 dst=abs(mod(wp.xz-vec2(6.4,2.3),vec2(8.4,5.6))-vec2(4.2,2.8));
+   dst.x=max(0.,dst.x-1.1);
+   float fill=exp(-dot(dst,dst)*.22);
+   base*=.45;
+   if(ns.y>.88&&abs(h)<.25){
+     vec3 reflected=reflect(normalize(wp-cameraPosition),ns);
+     vec2 projection=p+reflected.xz*3.82/max(.068,reflected.y);
+     vec2 d=abs(mod(projection-vec2(6.4,2.3),vec2(8.4,5.6))-vec2(4.2,2.8));
+     d.x=max(0.,d.x-.63);
+     base+=vec3(.078,.084,.081)*exp(-dot(d,d)*1.62)*smoothstep(.08,.54,reflected.y);
+   }
+   totalEmissiveRadiance=base*(vec3(.29,.39,.43)+vec3(.95,.88,.74)*fill)*access;
+ }
+ if(wp.x>25.36&&wp.x<61.14&&wp.z> -119.57&&wp.z< -101.01&&wp.y<5.66){
+   float side=abs(wp.z+110.32);
+   float lit=.62+.17*cos((wp.x-33.42)*2.152)+.16*cos(side*2.544);
+   vec2 fixture=abs(mod(vec2(wp.x-33.42,side)+vec2(1.46,1.235),vec2(2.92,2.47))-vec2(1.46,1.235));
+   float fall=exp(-dot(fixture,fixture)*2.1);
+   if(wp.y>5.1&&ns.y<-.6) {
+      base*=.57;
+      totalEmissiveRadiance+=vec3(.27,.14,.071)*fall;
+   }
+   if(orig==126.&&kind==31.&&wp.y<1.){
+     vec2 velour=vertical*vec2(1.6667,1.87);
+     float trim=abs(fract(velour.x+.98)-.5);
+     base*=.66+.31*smoothstep(.018,.16,trim)+.07*rep;
+     nDelta*=.42;
+   }
+   if(wp.y<-.22&&kind==10.){
+     vec2 plank=vec2(vertical.x*5.,wp.y*.6);
+     float seam=abs(fract(plank.x)-.5);
+     base=vec3(.44,.25,.14)*(.68+.52*fetchTile(cladding,vec2(4.,2.),5.,plank*vec2(.082,.24)));
+     base*=.77+.23*smoothstep(.0,.026+fwidth(plank.x),seam);
+   }
+   if(wp.y< -3.5 && timber && ns.y>.8){
+     vec2 board=wp.zx*vec2(6.,.62);
+     board.y+=floor(board.x)*.41;
+     base=vec3(.49,.252,.092)*(.68+.71*tone.r)*(.83+.27*hash(floor(board)));
+     float crease=abs(fract(board.y)-.5);
+     base*=.85+.15*smoothstep(.0,.003+fwidth(crease),crease);
+     float shade=smoothstep(.0,2.6,min(8.2-side,wp.x-25.32));
+     base*=.56+.44*shade;
+     vec3 ray=reflect(normalize(wp-cameraPosition),ns);
+     vec2 mirror=p+ray.xz*9./max(.05,ray.y);
+     vec2 delta=abs(mod(mirror-vec2(33.42,-110.32)+vec2(1.46,1.235),vec2(2.92,2.47))-vec2(1.46,1.235));
+     float sheen=exp(-2.8*dot(delta,delta));
+     totalEmissiveRadiance+=vec3(1.,.73,.48)*(.078*sheen+.04)*shade;
+   }
+   if(wp.y<-.18 && timber && ns.y>.8){
+     float join=abs(fract(wp.z*6.)-.5);
+     base*=.78+.22*smoothstep(.0,.014+fwidth(join),join);
+     rug=.41;
+   }
+   if(kind==36.&&side>7.64&&wa.y<.17&&wa.x>.9)
+      totalEmissiveRadiance+=vec3(.95,.52,.18)*smoothstep(8.42,8.57,side)*(1.-smoothstep(8.75,8.91,side));
+   if(orig<128.){
+     base*=vec3(.78,.70,.64);
+     totalEmissiveRadiance+=base*vec3(.69,.43,.23)*lit*access;
+   }
+ }
+ if(orig==127.){
+   float rel=wp.y<4.8?wp.y-.11:mod(wp.y-4.86,3.36)-.29;
+   vec2 across=vec2(wp.x-207.8,wp.z-7.63);
+   float arc=atan(across.x,across.y)*60.;
+   float radius=length(across);
+   vec2 dormUV=(wp.xz-vec2(154.,14.))/vec2(76.,52.);
+   vec3 shade=texture2D(hallMap,vec2(dormUV.x,1.-dormUV.y)).rgb;
+   float touch=mix(1.,wp.y<4.8?shade.g:shade.b,1.-smoothstep(.06,.65,abs(rel)));
+   float soft=clamp(.18+.94*finish.z,0.,1.);
+   float edge=1.-smoothstep(.012,.30,abs(rel));
+   if(matteWall && wa.y<.12)base*=.97-.16*edge;
+   if(timber&&rel<.07&&ns.y>.8){
+     vec2 board=vec2(arc/.155,radius/1.33);
+     board.y+=floor(board.x)*.41;
+     vec2 seam=1.-smoothstep(vec2(0.),vec2(.012,.002)+fwidth(board),abs(fract(board+.5)-.5));
+     pigment*=(.92+.12*hash(floor(board))-.14*max(seam.x,seam.y));
+   }
+   if(timber){
+     base=pigment*vec3(1.03,.984,.932)*(.45+.86*tone);
+     nDelta*=.24;rug=.45;
+   }
+   if(kind==31.||kind==32.){
+     float stitch=sin(planar.x*420.)*sin(planar.y*490.);
+     base=pigment*(.82+.32*rep+.042*stitch);
+     if(kind==32.)base=mix(base,vec3(.85,.84,.78),.72*smoothstep(.48,.53,fract(arc*7.)));
+     rug=.91;nDelta*=.25;
+   }
+   if(kind==14.||stairs){
+     base=pigment*(.73+.39*tone);
+     nDelta*=.19;rug=.41;
+   }
+   if(kind==15.){metal=.29;nDelta*=.115;rug=.39;}
+   if(matteWall)nDelta*=.28;
+   float pool=pow(.5+.5*cos(arc*1.59),3.);
+   float downlight=(.11+.16*pool)*(.32+.68*smoothstep(-.6,.85,ns.y));
+   float window=exp(-abs(radius-40.7)*.48);
+   vec3 warm=vec3(1.,.829,.65)*(.20+downlight+.14*dusk);
+   vec3 cool=vec3(.59,.795,1.)*(.18+window*.46+.13)*(1.-dusk*.72);
+   totalEmissiveRadiance=base*(warm+cool)*soft*touch*roof;
+   if(ns.y>.85 && rel<.15 && roof>.2){
+      vec3 ray=reflect(normalize(wp-cameraPosition),ns);
+      vec2 p2=across+ray.xz*2.78/max(.04,ray.y);
+      float streak=exp(-abs(length(p2)-40.7)*.78);
+      totalEmissiveRadiance+=vec3(.156,.184,.214)*streak*(1.-.69*dusk)*touch;
+   }
+   base*=touch*(1.-roof*.19);
+   access=.23+.77*finish.z;
+ }
  if(lampFace)totalEmissiveRadiance+=vec3(1.95,1.74,1.38);
  if(stairs&&ns.y>.88){
    float lip=smoothstep(.09,.27,max(fwidth(wp.x),fwidth(wp.z)));
    base*=1.-.06*lip;
  }
+ // Ground contact baked against the final solids, including the open doors.
+ // The two halves of the blue channel hold the basement and second storey.
+ if(wp.x> -10.8&&wp.x<164.8&&wp.z> -234.9&&wp.z<.6&&wp.y<12.&&roof>.02){
+   vec2 uv=(wp.xz+vec2(11.,235.))/vec2(176.,236.);
+   uv.y=1.-uv.y;
+   bool below=wp.y< -1.4;
+   bool second=wp.y>=5.64;
+   float floorY=below?(wp.z< -75.?-4.3:-5.8):second?5.8:0.;
+   if(below&&wp.x>25.3&&wp.x<34.&&wp.z> -118.6&&wp.z< -102.1)floorY=-3.7;
+   float h=wp.y-floorY;
+   float shadow=below||second?texture2D(ambientMap,vec2(uv.x,(uv.y+(below?1.:0.))*.5)).b:texture2D(ambientMap,uv).g;
+   float nearFloor=(1.-smoothstep(.06,.77,abs(h)))*roof;
+   float strength=dining?.36:second?.68:below?.98:.87;
+   float fade=mix(1.,clamp((shadow-.06)*1.14,.22,1.),strength*nearFloor);
+   if(h<.12&&h>-.1&&ns.y>.9&&!below&&!dining&&kind!=34.&&wp.x<80.){
+      vec2 l=wp.xz+vec2(.2,.28);
+
+      float cell=hash(floor(l/.8));
+      float stone=.916+.065*cell+.085*rep;
+      if(kind==14.||deck)base*=stone;
+   }
+   if(matteWall&&wa.y<.06){
+     float fall=1.-smoothstep(.0,.83,abs(h));
+     fade*=1.-fall*.14;
+     if(h>.006&&h<.108&&!below)base*=vec3(.61,.60,.58);
+   }
+   base*=fade;
+   totalEmissiveRadiance*=fade;
+ }
  diffuseColor.rgb=mix(base*access,winter*mix(groundAO,access,smoothstep(.15,4.,wp.y)),frost);
 `
 const fieldShader = `
  float id=floor(finish.x+.5);
+ if(id==0. && wp.x<136. && wp.x> -8. && wp.z< -27. && wp.z> -166.){
+ ${[hallBounds, ...openings].map(([a, b, c, d]) => `if(wp.x>=${a.toFixed(3)} && wp.x<=${b.toFixed(3)} && wp.z>=${c.toFixed(3)} && wp.z<=${d.toFixed(3)})discard;`).join('\n')}
+ }
  float span=id==2.?2.72:id==3.?3.84:1.92;
  vec3 paint=fetchTile(sportsMap,vec2(2.),clamp(id-1.,0.,3.),p/span);
  vec3 groundColor=pow(paint,vec3(2.2));

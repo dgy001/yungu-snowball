@@ -1,15 +1,25 @@
+import { aperture, overCellar } from '../map/teaching/sublevel.js'
+import { belowHall } from '../map/teaching/theatre.js'
 import { perimeter, clamp, len } from './core.js'
 import { zones, obstacles } from './campus.js'
 import { stack } from './terrain.js'
 const { sin, cos } = Math
 // The top surface is used for snow-covered spawning sites. During movement
 // the floor and the underside of each overhang are queried independently.
-const base = (x, z) => (x >= -44 && x < 51 && Math.abs(z) < 77 ? 0.044 : -0.122)
+const base = (x, z, y) =>
+  belowHall(x, z)
+    ? -4.36
+    : (y < -0.18 && overCellar(x, z)) || aperture(x, z)
+      ? -7.23
+      : x >= -44 && x < 51 && Math.abs(z) < 77
+        ? 0.044
+        : -0.122
 export function surface(x, z, below = Infinity) {
   const col = stack(x, z)
+  const lower = base(x, z, below)
   for (let i = col.length - 1; i >= 1; i -= 2)
-    if (col[i] <= below + 0.04) return Math.max(base(x, z), col[i] + 0.018)
-  return base(x, z)
+    if (col[i] <= below + 0.04) return Math.max(lower, col[i] + 0.018)
+  return lower
 }
 export function ground(p) {
   let floor = surface(p.x, p.z, p.y + 0.055)
@@ -31,7 +41,7 @@ export function intersects(x, z, y0, y1) {
 for (const z of zones) z.y = surface(z.x, z.z, z.level === undefined ? Infinity : z.level + 0.32)
 for (const o of obstacles) o.base = surface(o.x, o.z)
 export function blocked(x, y, z, margin = 0) {
-  if (y < base(x, z) + 0.055 || intersects(x, z, y - 0.075 - margin, y + 0.07 + margin)) return true
+  if (y < base(x, z, y) + 0.055 || intersects(x, z, y - 0.075 - margin, y + 0.07 + margin)) return true
   for (const ob of obstacles)
     if (
       y > ob.base - 0.04 &&
@@ -89,6 +99,7 @@ export function moveAxis(a, x, z) {
   const y = surface(x, z, a.y + up - 0.04)
   // Neighbouring treads can reach the shins. Test headroom above the new
   // step separately, keeping the body radius for walls and handrails.
+  if (y > a.y + up + 0.025 || y < -7) return
   if (y > a.y && (intersects(x, z, y + 0.06, y + 1.025) || !canStand(x, z, y, 0.39))) return
   a.x = x
   a.z = z

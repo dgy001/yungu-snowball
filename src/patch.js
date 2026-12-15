@@ -22,11 +22,14 @@ export function validate(p, file) {
   for (const op of p.ops) {
     const { type, min, max, color, solid } = op
     check(['cut', 'box', 'collider'].includes(type), fail('expected cut, box or collider'))
-    only(op, type === 'box' ? ['type', 'min', 'max', 'color', 'solid', 'finish'] : ['type', 'min', 'max'])
+    only(
+      op,
+      type === 'box' ? ['type', 'min', 'max', 'color', 'solid', 'finish'] : ['type', 'min', 'max'],
+    )
     check(
       vector(min) &&
         vector(max) &&
-        min.every((x, i) => x < max[i] && x >= [-50, -0.25, -250][i] && max[i] <= [249, 31.75, 89][i]),
+        min.every((x, i) => x < max[i] && x >= [-50, -6, -250][i] && max[i] <= [249, 31.75, 89][i]),
       fail('invalid or reversed corners ' + JSON.stringify(op)),
     )
     if (type === 'box') {
@@ -73,16 +76,17 @@ export function edits(ops, read) {
       for (let j = Math.ceil(z * 4 - margin); j <= Math.floor(Z * 4 + margin); j++) {
         const key = i + 200 + (j + 1000) * 1200
         const prev = columns.get(key) ?? read(i / 4, j / 4)
-        const bits = new Uint8Array(257)
+        const offset = 48
+        const bits = new Uint8Array(offset + 255)
         for (let k = 0; k < prev.length; k += 2)
-          bits.fill(1, 2 + Math.round(prev[k] * 8), 3 + Math.round(prev[k + 1] * 8))
-        bits.fill(cut ? 0 : 1, 2 + low, 3 + high)
+          bits.fill(1, offset + Math.round(prev[k] * 8), offset + 1 + Math.round(prev[k + 1] * 8))
+        bits.fill(cut ? 0 : 1, offset + low, offset + 1 + high)
         const next = []
         for (let k = 0; k < bits.length; k++) {
           if (!bits[k]) continue
-          next.push((k - 2) / 8)
+          next.push((k - offset) / 8)
           while (bits[k + 1]) k++
-          next.push((k - 2) / 8)
+          next.push((k - offset) / 8)
         }
         columns.set(key, next)
       }

@@ -129,7 +129,7 @@ for (let k = 0; k < 120; k++) high.tick()
 assert.equal(high.teams[0].score, 0)
 for (let k = 0; k < 120; k++) high.tick({ lift: true })
 assert(high.me.y < 5, 'ceiling collision')
-const rotating = new Game({ rule: 1, seed: 31, time: 720 })
+const rotating = new Game({ rule: 1, seed: 31, time: 45 * zones.length })
 const visited = new Set()
 while (!rotating.done) {
   rotating.tick()

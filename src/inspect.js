@@ -1,5 +1,6 @@
 // Share only the game coordinates, never a local path. This is a developer
 // shortcut for the offline game, not player state for network matches.
+import { overCellar } from '../map/teaching/sublevel.js'
 export function parseSpot(hash) {
   if (!hash.startsWith('#at=')) return null
   const tokens = hash.slice(4).split(',')
@@ -8,7 +9,7 @@ export function parseSpot(hash) {
   if (
     x < -46 ||
     x > 245 ||
-    y < -0.25 ||
+    y < (overCellar(x, z) ? -7.25 : -0.25) ||
     y > 40 ||
     z < -245 ||
     z > 86 ||

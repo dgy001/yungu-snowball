@@ -70,6 +70,7 @@ export function flake(c, x, y, s, color) {
   }
   c.restore()
 }
+import { furnishings } from './dressing.js'
 import { loadCampus } from './world.js'
 import { updateRoof } from './terrain.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -79,7 +80,7 @@ import firURL from './bough.webp'
 import normalURL from './snowNormal.jpg'
 import diffURL from './snow.jpg'
 import roughURL from './snowRough.jpg'
-import ambientURL from './ambient.jpg'
+import ambientURL from '../map/teaching/occlusion.webp'
 import skyURL from './sky.jpg'
 import noiseURL from './grain.jpg'
 import treesURL from './frost.webp'
@@ -527,6 +528,7 @@ export async function field(scene) {
     tex.anisotropy = 8
   }
   updateRoof(tex.shelter)
+  const items = furnishings(scene)
   const campus = model.scene
   scene.add(campus)
   scene.background = new T.Color('#c2d7e7')
@@ -538,7 +540,14 @@ export async function field(scene) {
   const sunLight = new T.DirectionalLight('#ffe2ba', 2.46)
   sunLight.position.copy(sun).multiplyScalar(92)
   sunLight.castShadow = true
-  Object.assign(sunLight.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 176 })
+  Object.assign(sunLight.shadow.camera, {
+    left: -40,
+    right: 40,
+    top: 40,
+    bottom: -40,
+    near: 1,
+    far: 176,
+  })
   sunLight.shadow.camera.updateProjectionMatrix()
   sunLight.shadow.mapSize.set(2048, 2048)
   sunLight.shadow.normalBias = 0.024
@@ -597,7 +606,7 @@ export async function field(scene) {
       o.castShadow = true
       o.material = o.name.startsWith('Glass') ? glass : design
       if (o.material === design) {
-        o.geometry.computeVertexNormals()
+        if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals()
         o.receiveShadow = true
       }
       o.geometry.computeBoundingSphere()
@@ -727,6 +736,7 @@ export async function field(scene) {
     }
   })
   function update(t, g, cam, size, home = false) {
+    items(cam.position)
     lighting(g.dusk ?? true)
     if (target.distanceTo(cam.position) > 6 || !t) {
       target.set(
@@ -746,6 +756,17 @@ export async function field(scene) {
     flag.position.y = 3 + 0.23 * sin(t * 2.2)
     for (const obj of [disk, flag, edge]) obj.material.color.set(g.teams[g.control]?.color || '#ffbf26')
     for (const m of chunks) {
+      const bay = m.userData.bay
+      if (bay) {
+        const d = bay.box.distanceToPoint(cam.position)
+        const h = Math.max(0, bay.box.min.y - cam.position.y, cam.position.y - bay.box.max.y)
+        m.visible =
+          d < bay.limit &&
+          (!bay.underground || cam.position.y < 3.4) &&
+          (bay.limit > 60 || bay.details || h < (bay.limit < 30 ? 2.35 : 8.5))
+        m.castShadow = m.visible && m.material !== glass && d < (bay.limit < 30 ? 12 : 46)
+        continue
+      }
       const b = m.geometry.boundingSphere
       const dist = b.center.distanceTo(cam.position) - b.radius
       const local = m.name.includes('Wing')

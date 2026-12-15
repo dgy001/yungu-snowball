@@ -110,7 +110,11 @@ export function applyGeometry(root, ops) {
     root.traverse((m) => {
       if (!m.isMesh || !m.geometry.getAttribute('_finish')) return
       for (const cut of cuts) {
-        m.geometry = carve(m.geometry, cut)
+        const offset = m.position.y
+        const at = ([x, y, z]) => [x, y - offset, z]
+        const next = carve(m.geometry, offset ? { min: at(cut.min), max: at(cut.max) } : cut)
+        if (next !== m.geometry && next.attributes.normal) next.deleteAttribute('normal')
+        m.geometry = next
         if (!m.geometry.attributes.position.count) {
           empty.push(m)
           break

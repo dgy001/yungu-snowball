@@ -1,3 +1,5 @@
+import sunnyURL from './sunny.webp'
+import duskURL from './dusk.webp'
 import { inspector, parseSpot } from './inspect.js'
 const inspect = inspector()
 inspect.reset()
@@ -113,7 +115,7 @@ const B = (k, l, c = '', title = '') =>
   '</button>'
 const icon = (k, n, l) => B(k, I(n), 'ic', l)
 const opt = {
-  zone: 0,
+  zone: 16,
   sensitivity: 100,
   dusk: 0,
   rule: 0,
@@ -249,7 +251,37 @@ function panel(name) {
     content = ''
   if (name === 'options') {
     title = '比赛设置'
+    const area = zones[opt.zone]
+    // Keep zone IDs stable for old saves while grouping the indoor choices first.
+    const order = [
+      16, 17, 11, 24, 15, 27, 26, 21, 28, 22, 18, 20, 25, 19, 29, 30, 12, 13, 14, 3, 1, 10, 5, 4, 0, 8,
+      9, 7, 2, 23, 6,
+    ]
+    const others = zones.map((_, i) => i).filter((i) => !order.includes(i))
+    const preview = opt.zone < 31 ? opt.zone : 0
+    const xx = ((preview % 4) * 100) / 3,
+      yy = (Math.floor(preview / 4) * 100) / 7
+    const locations = [...order, ...others]
+      .map((i) => B('zone' + i, zones[i].name, i === opt.zone ? 'picked' : ''))
+      .join('')
+    pop.style.setProperty('--views', 'url("' + (opt.dusk ? duskURL : sunnyURL) + '")')
     content =
+      '<section class="venues"><div class="preview" style="background-position:' +
+      xx +
+      '% ' +
+      yy +
+      '%">' +
+      '<b>' +
+      I('MapPin', 14) +
+      ' 开局地点</b><h3>' +
+      area.name +
+      '</h3>' +
+      '<span>' +
+      (opt.dusk ? '圣诞暮光' : '晴日雪景') +
+      '</span></div>' +
+      '<div class="row">' +
+      locations +
+      '</div></section><div class="matchOptions">' +
       pick('rule', '胜负规则', [
         [0, '淘汰赛'],
         [1, '占点赛'],
@@ -263,11 +295,6 @@ function panel(name) {
         [1, '圣诞暮光'],
         [0, '晴日雪景'],
       ]) +
-      pick(
-        'zone',
-        '从哪里出发 · 全校自由通行',
-        zones.map((z, i) => [i, z.name]),
-      ) +
       pick('time', '每局时长', [
         [120, '2 分钟'],
         [180, '3 分钟'],
@@ -290,7 +317,8 @@ function panel(name) {
         [false, '关闭'],
       ]) +
       controller +
-      B('close', '完成', 'cta')
+      B('close', '完成', 'cta') +
+      '</div>'
   }
   if (name === 'help') {
     title = '怎么玩'
@@ -350,7 +378,11 @@ function panel(name) {
       g.me.saves +
       ' 次</p>' +
       (end ? '' : controller) +
-      B(end ? 'play' : 'resume', I(end ? 'RotateCcw' : 'Play') + (end ? '再来一局' : '继续比赛'), 'cta') +
+      B(
+        end ? 'play' : 'resume',
+        I(end ? 'RotateCcw' : 'Play') + (end ? '再来一局' : '继续比赛'),
+        'cta',
+      ) +
       (!end && !opt.time ? B('finish', '结束并结算', 'settle') : '') +
       '<div class="links">' +
       B('home', I('House', 17) + ' 返回首页') +
@@ -488,7 +520,11 @@ function emit(k, a, b, rebound, splash) {
       slow = 0.062
       const reward = $('reward')
       reward.innerHTML =
-        '<b>' + (a.chain >= 2 ? a.chain + ' 连淘汰' : '淘汰') + '</b>　' + b.name + (g.rule ? '' : '　+1')
+        '<b>' +
+        (a.chain >= 2 ? a.chain + ' 连淘汰' : '淘汰') +
+        '</b>　' +
+        b.name +
+        (g.rule ? '' : '　+1')
       reward.getAnimations().forEach((o) => o.cancel())
       reward.animate(
         [
@@ -590,7 +626,7 @@ function hud() {
           )
         : dist) +
       ' m' +
-      (pos.y > a.y + 4 ? '　↑ 长按升空' : pos.y < a.y - 4 ? '　↓ 下降' : '')
+      (path?.length > 1 ? '' : pos.y > a.y + 4 ? '　↑ 长按升空' : pos.y < a.y - 4 ? '　↓ 下降' : '')
     if (dist < 4 && (!path || path.length === 1)) {
       notice('到达 · ' + pos.name)
       g.pin = null

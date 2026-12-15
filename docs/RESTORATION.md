@@ -34,6 +34,8 @@ npm test
 npm run build
 ```
 
+如果 `npm ci` 连接官方源超时，可以仅在这次安装时使用 `npm ci --registry=https://registry.npmmirror.com`。依赖版本和完整性校验仍由 package-lock.json 指定，无需修改全局配置。
+
 Chrome 打开 `dist/index.html` 即可离线玩。开发时用 `npm run dev`，浏览器打开 [本地服务](http://127.0.0.1:4173/)。比赛中按 **B** 显示坐标，再按 **K** 复制游戏定位串。把定位串接到开发地址末尾，刷新后开局即可回到原机位。反馈时附上定位、晴日或暮光、从哪边走过来以及截图。涉及个人信息的画面先打码。
 
 - 新增开口和小模型请按[地图教程](MAP.md)放进对应区域。不要直接替换九个原始分块。

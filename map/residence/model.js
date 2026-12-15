@@ -8,6 +8,7 @@ import { auditorium } from '../teaching/superseded.js'
 import gym from '../sports/indoor.bin'
 import courts from '../sports/courts.bin'
 import boardwalk from '../grounds/boardwalk.bin'
+import finishes from '../grounds/finishes.bin'
 import landscape from '../grounds/grounds.bin'
 import fixtures from '../teaching/teaching.bin'
 import entry from '../teaching/entrance.bin'
@@ -20,7 +21,8 @@ function retire(mesh, lists) {
   const length = mesh.geometry.attributes.position.count / 3
   const bits = lists.map((value) => atob(value))
   const g = mesh.geometry
-  if (bits.some((b) => b.length !== Math.ceil(length / 8))) throw Error('Invalid mask for ' + mesh.name)
+  if (bits.some((b) => b.length !== Math.ceil(length / 8)))
+    throw Error('Invalid mask for ' + mesh.name)
   const kept = []
   for (let n = 0; n < length; n++)
     if (!bits.some((b) => b.charCodeAt(n >> 3) & (1 << (n & 7)))) kept.push(n)
@@ -57,12 +59,23 @@ export async function residence(root) {
         retired.get(m).push(mask)
       }
   })
-  if ([...retired.values()].flat().length !== original.length) throw Error('Incomplete restoration base')
+  if ([...retired.values()].flat().length !== original.length)
+    throw Error('Incomplete restoration base')
   for (const [mesh, lists] of retired) retire(mesh, lists)
   await Promise.all(
-    [rooms, hall, equipment, lower, gym, courts, boardwalk, landscape, fixtures, entry].map((bytes) =>
-      unpack(root, bytes),
-    ),
+    [
+      rooms,
+      hall,
+      equipment,
+      lower,
+      gym,
+      courts,
+      boardwalk,
+      landscape,
+      fixtures,
+      entry,
+      finishes,
+    ].map((bytes) => unpack(root, bytes)),
   )
 }
 export function openedDoors(root) {
@@ -101,6 +114,7 @@ async function unpack(root, bytes) {
         g = byte(),
         b = byte(),
         finish = byte()
+      if (finish === 35) for (let k = 9 * n + 1; k < 9 * n + 9; k += 3) position[k] -= 0.16
       for (let j = n * 3; j < n * 3 + 3; j++) {
         color[j * 3] = r
         color[j * 3 + 1] = g
@@ -120,9 +134,12 @@ async function unpack(root, bytes) {
       const mesh = new T.Mesh(geometry)
       mesh.name = flags & 1 ? 'GlassResidence' : flags & 8 ? 'CampusDetails' : 'CampusResidence'
       mesh.position.y = lift
+      mesh.userData.paintLine = bytes === gym && !!(flags & 64)
       const limit = flags & 32 ? 108 : flags & 2 ? 22 : flags & 4 ? 56 : 260
       mesh.userData.bay = {
         limit,
+        trim: bytes === finishes && limit === 56,
+        repeated: bytes === rooms && floors.length > 1,
         underground: !!(flags & 32),
         details: !!(flags & 8),
         box: geometry.boundingBox.clone().translate(mesh.position),

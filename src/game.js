@@ -1,3 +1,5 @@
+import { inPool, waterY } from '../map/sports/levels.js'
+import { lob, swish } from '../map/sports/hoops.js'
 // Public entry point retained for the game UI, renderer and regression tests.
 export * from './core.js'
 export * from './campus.js'
@@ -5,7 +7,16 @@ export * from './motion.js'
 export * from './navigation.js'
 import { clamp, len, names, colors, houses, uniforms, step, tau, perimeter } from './core.js'
 import { zones, nearest, obstacles, bells, route } from './campus.js'
-import { surface, blocked, canStand, intersects, ground, clear, moveAxis, physics } from './motion.js'
+import {
+  surface,
+  blocked,
+  canStand,
+  intersects,
+  ground,
+  clear,
+  moveAxis,
+  physics,
+} from './motion.js'
 import { residenceFloor } from '../map/residence/routes.js'
 import { cellarLevel } from '../map/teaching/sublevel.js'
 import { inTheatre } from '../map/teaching/theatre.js'
@@ -176,7 +187,11 @@ export class Game {
         !canStand(x, z, surface(x, z, at.y + 1.1), 0.04)
       )
         continue
-      if (obstacles.some((o) => Math.abs(o.base - at.y) < 1.5 && Math.hypot(x - o.x, z - o.z) < o.r + 1))
+      if (
+        obstacles.some(
+          (o) => Math.abs(o.base - at.y) < 1.5 && Math.hypot(x - o.x, z - o.z) < o.r + 1,
+        )
+      )
         continue
       if (!this.p.some((p) => p !== a && !p.out && Math.hypot(p.x - x, p.z - z) < 1.8)) {
         found = true
@@ -207,6 +222,8 @@ export class Game {
       window: 0,
       blizzard: 0,
       charged: false,
+      swimming: false,
+      basketWait: 0,
       wait:
         !this.rule && first && a.team
           ? a.id === 1
@@ -353,7 +370,11 @@ export class Game {
     }
     const b = a.target
     const open =
-      b && !b.out && len(a, b) < (b === this.me ? 19 : 25) && Math.abs(b.y - a.y) < 14 && clear(a, b)
+      b &&
+      !b.out &&
+      len(a, b) < (b === this.me ? 19 : 25) &&
+      Math.abs(b.y - a.y) < 14 &&
+      clear(a, b)
     if (open && b === this.me) {
       if (!a.spotted) a.react = this.t + [0.75, 0.52, 0.31][this.level] + r() * 0.26
       a.spotted = true
@@ -392,7 +413,12 @@ export class Game {
           const q = dormRoutes.next(a, pts),
             delta = Math.max(0.15, len(a, q))
           a.climb = false
-          return { x: (q.x - a.x) / delta, z: (q.z - a.z) / delta, toss: play && b, sprint: reach > 13 }
+          return {
+            x: (q.x - a.x) / delta,
+            z: (q.z - a.z) / delta,
+            toss: play && b,
+            sprint: reach > 13,
+          }
         }
       }
       const row = wing(a)
@@ -412,7 +438,12 @@ export class Game {
           const q = rooms.next(a, points, goal.y)
           const delta = Math.max(0.2, len(a, q))
           a.climb = false
-          return { x: (q.x - a.x) / delta, z: (q.z - a.z) / delta, toss: play && b, sprint: reach > 12 }
+          return {
+            x: (q.x - a.x) / delta,
+            z: (q.z - a.z) / delta,
+            toss: play && b,
+            sprint: reach > 12,
+          }
         }
       }
       const wall = !canStand(a.x + x * 0.9, a.z + z * 0.9, a.y)
@@ -521,6 +552,7 @@ export class Game {
       bounces: 0,
       ttl: 2.2,
     }
+    if (!bot && !a.autoAim && b.hoop) lob(ball, b.hoop, step)
     ball.charged = a.charged
     a.charged = false
     this.balls.push(ball)
@@ -675,6 +707,7 @@ export class Game {
         'power',
         'window',
         'blizzard',
+        'basketWait',
         'stagger',
         'chainTime',
         'warning',
@@ -760,6 +793,24 @@ export class Game {
         continue
       }
       if (!b.live || b.owner.out) continue
+      if (b.y <= waterY && b.y > waterY - 0.65 && b.y - b.vy * dt > waterY && inPool(b.x, b.z)) {
+        b.ttl = -1
+        this.emit('splash', b)
+        continue
+      }
+      if (swish(b, dt)) {
+        b.ttl = -1
+        const a = b.owner
+        if (!a.basketWait) {
+          a.blizzard = Math.max(a.blizzard, 5)
+          a.basketWait = 8
+          a.charged = true
+          a.dash = a.fill = 0
+          a.burst = 3
+          this.emit('basket', b.rim, a)
+        } else this.emit('powder', b)
+        continue
+      }
       if (
         !b.passed &&
         b.owner.team &&

@@ -1,3 +1,4 @@
+import { courtAt, inPool, waterY } from '../map/sports/levels.js'
 import { aperture, overCellar } from '../map/teaching/sublevel.js'
 import { belowHall } from '../map/teaching/theatre.js'
 import { perimeter, clamp, len } from './core.js'
@@ -7,13 +8,15 @@ const { sin, cos } = Math
 // The top surface is used for snow-covered spawning sites. During movement
 // the floor and the underside of each overhang are queried independently.
 const base = (x, z, y) =>
-  belowHall(x, z)
-    ? -4.36
-    : (y < -0.18 && overCellar(x, z)) || aperture(x, z)
-      ? -7.23
-      : x >= -44 && x < 51 && Math.abs(z) < 77
-        ? 0.044
-        : -0.122
+  courtAt(x, z) || inPool(x, z)
+    ? -7.23
+    : belowHall(x, z)
+      ? -4.36
+      : (y < -0.18 && overCellar(x, z)) || aperture(x, z)
+        ? -7.23
+        : x >= -44 && x < 51 && Math.abs(z) < 77
+          ? 0.044
+          : -0.122
 export function surface(x, z, below = Infinity) {
   const col = stack(x, z)
   const lower = base(x, z, below)
@@ -41,7 +44,8 @@ export function intersects(x, z, y0, y1) {
 for (const z of zones) z.y = surface(z.x, z.z, z.level === undefined ? Infinity : z.level + 0.32)
 for (const o of obstacles) o.base = surface(o.x, o.z)
 export function blocked(x, y, z, margin = 0) {
-  if (y < base(x, z, y) + 0.055 || intersects(x, z, y - 0.075 - margin, y + 0.07 + margin)) return true
+  if (y < base(x, z, y) + 0.055 || intersects(x, z, y - 0.075 - margin, y + 0.07 + margin))
+    return true
   for (const ob of obstacles)
     if (
       y > ob.base - 0.04 &&
@@ -94,7 +98,7 @@ export function canStand(x, z, y, stepHeight = 0.5) {
   return true
 }
 export function moveAxis(a, x, z) {
-  const up = a.vy < -1 ? 0.16 : 0.505
+  const up = a.swimming ? 0.76 : a.vy < -1 ? 0.16 : 0.505
   if (!canStand(x, z, a.y, up)) return
   const y = surface(x, z, a.y + up - 0.04)
   // Neighbouring treads can reach the shins. Test headroom above the new
@@ -108,23 +112,34 @@ export function moveAxis(a, x, z) {
     a.vy = Math.max(0, a.vy)
   }
 }
+const submerged = (a) => inPool(a.x, a.z) && a.y < waterY - 0.08 && a.y > -1.6
 export function physics(a, m, dt, emit) {
   const floor = ground(a),
     standing = a.y <= floor + 0.03 && a.vy <= 0
+  const wet = submerged(a)
+  a.swimming = wet
   const prev = a.lifting
   // Keep a recovery location outside enclosed interiors.
-  if (!a.id && standing && Math.abs(surface(a.x, a.z) - a.y) < 0.25 && canStand(a.x, a.z, a.y, 0.05)) {
+  if (
+    !a.id &&
+    standing &&
+    Math.abs(surface(a.x, a.z) - a.y) < 0.25 &&
+    canStand(a.x, a.z, a.y, 0.05)
+  ) {
     if (!a.refuge || len(a, a.refuge) > 6) a.refuge = { x: a.x, y: a.y, z: a.z }
   }
   a.hold = m.lift ? a.hold + dt : 0
   a.lifting = a.hold > 0.23
-  if (m.jump && standing) a.vy = a.id ? 7.25 : 9.42
+  if (m.jump && (standing || wet)) a.vy = wet ? 5.8 : a.id ? 7.25 : 9.42
   if (a.lifting) {
     if (!prev) emit('lift', a)
     a.flying = true
     a.vy = Math.min(a.vy + 64 * dt, 15.5, (39 - a.y) * 3)
   } else {
-    a.vy = Math.max(a.flying ? -9 : -20, Math.min(a.flying ? 3.4 : 20, a.vy) - (a.id ? 19 : 21) * dt)
+    a.vy = Math.max(
+      a.flying ? -9 : -20,
+      Math.min(a.flying ? 3.4 : 20, a.vy) - (a.id ? 19 : 21) * dt,
+    )
   }
   const next = a.y + a.vy * dt
   if (a.vy > 0 && intersects(a.x, a.z, a.y + 1.005, next + 1.05)) a.vy = 0
@@ -147,7 +162,7 @@ export function physics(a, m, dt, emit) {
     a.sz = L ? z / Math.min(L, 1) : a.id ? cos(a.theta) : sin(m.look ?? 0)
     emit('dash', a)
   }
-  const speed = a.flying ? 18 : m.sprint ? 11.8 : a.id ? 4.5 : 6.35
+  const speed = wet ? (m.sprint ? 7.8 : 4.3) : a.flying ? 18 : m.sprint ? 11.8 : a.id ? 4.5 : 6.35
   const vx = a.boost ? 25 * a.sx : x * speed,
     vz = a.boost ? 25 * a.sz : z * speed
   const dx = a.x,
@@ -161,6 +176,9 @@ export function physics(a, m, dt, emit) {
   a.vx = (a.x - dx) / dt
   a.vz = (a.z - dz) / dt
   if (standing && !a.vy && a.y - ground(a) < 0.51) a.y = ground(a)
+  a.swimming = submerged(a)
+  if (!wet && a.swimming) emit('splash', a)
+  if (a.swimming && a.vy < 0) a.vy = Math.max(-2.7, a.vy)
   if (!a.vy) a.walk += Math.hypot(a.vx, a.vz) * dt * 2.85
   if (!a.arm && !a.wind && L > 0.06) a.theta = Math.atan2(x, z)
 }

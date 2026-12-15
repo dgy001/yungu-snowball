@@ -1,3 +1,4 @@
+import { sportsFloor } from '../map/sports/levels.js'
 import { service } from '../map/teaching/fixtures.js'
 import { lower } from '../map/teaching/lower.js'
 import { tiers } from '../map/teaching/auditorium.js'
@@ -50,6 +51,29 @@ function loadLower() {
   }
 }
 loadLower()
+sportsFloor((x, z, top, prop) => {
+  const key = cellKey(x, z)
+  const source = subfloor.get(key) ?? updated.get(key) ?? survey(x, z)
+  const col = []
+  let floor = top
+  if (prop && prop[0] <= top + 0.22) floor = Math.max(top, prop[1])
+  for (let i = 0; i < source.length; i += 2) {
+    const lo = source[i],
+      hi = source[i + 1]
+    if (hi < -1.07 || (lo < -1.06 && hi < -0.05) || hi > 2.22) col.push([lo, hi])
+  }
+  col.push([top, floor])
+  if (prop && prop[0] > top + 0.22) col.push(prop)
+  col.sort((a, b) => a[0] - b[0])
+  const merged = []
+  for (const [lo, hi] of col) {
+    if (merged.length && lo <= merged.at(-1))
+      merged[merged.length - 1] = Math.max(hi, merged.at(-1))
+    else merged.push(lo, hi)
+  }
+  updated.set(key, merged)
+  subfloor.delete(key)
+})
 export const changed = edits(
   [...ops.filter((o) => o.type === 'cut'), ...ops.filter((o) => o.type !== 'cut')],
   (x, z) => subfloor.get(cellKey(x, z)) ?? updated.get(cellKey(x, z)) ?? survey(x, z),
@@ -67,11 +91,14 @@ export function updateRoof(texture) {
   c.height = image.height
   const ctx = c.getContext('2d')
   ctx.drawImage(image, 0, 0)
+  const pixels = ctx.getImageData(0, 0, c.width, c.height)
   for (const [k, span] of changed) {
     const h = Math.max(0, Math.min(255, Math.round((span.at(-1) ?? -0.125) * 8) + 1))
-    ctx.fillStyle = 'rgb(' + h + ',' + h + ',' + h + ')'
-    ctx.fillRect(k % 1200, Math.floor(k / 1200), 1, 1)
+    const i = k * 4
+    pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = h
+    pixels.data[i + 3] = 255
   }
+  ctx.putImageData(pixels, 0, 0)
   texture.image = c
   texture.needsUpdate = true
 }

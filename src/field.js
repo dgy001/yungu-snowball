@@ -1,4 +1,5 @@
-import { textures, finishes, evening, fabric } from './materials.js'
+import { court, waterY, inPool } from '../map/sports/levels.js'
+import { textures, finishes, evening, fabric, waterClock } from './materials.js'
 import * as T from 'three'
 import { tau } from './game.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -118,7 +119,12 @@ function sky(scene, tex) {
 }
 function vegetation(scene, tree, positions) {
   const g = group(scene),
-    mat = new T.MeshBasicMaterial({ map: tree, color: '#adc3b6', side: T.DoubleSide, alphaTest: 0.42 })
+    mat = new T.MeshBasicMaterial({
+      map: tree,
+      color: '#adc3b6',
+      side: T.DoubleSide,
+      alphaTest: 0.42,
+    })
   function maple(x, z, h) {
     for (let j = 0; j < 2; j++) {
       const geo = new T.PlaneGeometry(h, h),
@@ -500,7 +506,11 @@ function winterHills(scene) {
     geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
     geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3))
     geo.setIndex(ids)
-    make(scene, geo, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }))
+    make(
+      scene,
+      geo,
+      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }),
+    )
   }
 }
 export async function field(scene) {
@@ -511,7 +521,9 @@ export async function field(scene) {
       loader.loadAsync(noiseURL),
       loader.loadAsync(treesURL),
       loader.loadAsync(skyURL),
-      ...[firURL, normalURL, diffURL, roughURL, ambientURL, panesURL].map((u) => loader.loadAsync(u)),
+      ...[firURL, normalURL, diffURL, roughURL, ambientURL, panesURL].map((u) =>
+        loader.loadAsync(u),
+      ),
       textures(loader),
     ])
   panes.colorSpace = T.SRGBColorSpace
@@ -558,7 +570,10 @@ export async function field(scene) {
   lamp.position.set(5, 3, -6)
   scene.add(lamp)
 
+  const courtMap = new T.DataTexture(court, 208, 256, T.RedFormat)
+  courtMap.needsUpdate = true
   const { design, glass, mat, extSnow } = finishes({
+    courtMap,
     artMap: tex.art,
     bounceMap: tex.bounce,
     cladding: tex.clad,
@@ -573,8 +588,6 @@ export async function field(scene) {
     snowTex: diff,
     snowSlope: normal,
     ambientMap: occlusion,
-    rooms: tex.room,
-    probe: panes,
   })
   const hemi = new T.HemisphereLight()
   scene.add(hemi)
@@ -599,6 +612,12 @@ export async function field(scene) {
     lamp.intensity = mode ? 0.24 : 0.39
     mat.needsUpdate = true
   }
+  const stripes = design.clone()
+  stripes.onBeforeCompile = design.onBeforeCompile
+  stripes.customProgramCacheKey = design.customProgramCacheKey
+  stripes.polygonOffset = true
+  stripes.polygonOffsetFactor = -1
+  stripes.polygonOffsetUnits = -2
   const chunks = []
   campus.traverse((o) => {
     if (!o.isMesh) return
@@ -606,17 +625,21 @@ export async function field(scene) {
       o.castShadow = true
       o.material = o.name.startsWith('Glass') ? glass : design
       if (o.material === design) {
+        if (o.userData.paintLine) o.material = stripes
         if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals()
         o.receiveShadow = true
       }
-      o.geometry.computeBoundingSphere()
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
       chunks.push(o)
     } else if (['Turf', 'Apron', 'Track', 'Lanes', 'Lawn', 'PitchLines'].includes(o.name)) {
       o.geometry.computeVertexNormals()
       const kind = { Apron: 1, Turf: 2, Lawn: 3, Track: 4, Lanes: 5, PitchLines: 5 }[o.name]
       o.geometry.setAttribute(
         'sport',
-        new T.Uint8BufferAttribute(new Uint8Array(o.geometry.attributes.position.count).fill(kind), 1),
+        new T.Uint8BufferAttribute(
+          new Uint8Array(o.geometry.attributes.position.count).fill(kind),
+          1,
+        ),
       )
       o.material = mat
       o.receiveShadow = true
@@ -681,7 +704,16 @@ export async function field(scene) {
     ellip(wall, snowCap, 0, h - 0.108, 0, 1.369, 0.166, 1.36)
     for (let k = 0; k < 10; k++) {
       const a = k * 0.628
-      ellip(wall, snowCap, 1.08 * sin(a), h - 0.062, 1.08 * cos(a), 0.335, 0.076 + 0.109 * rnd(), 0.353)
+      ellip(
+        wall,
+        snowCap,
+        1.08 * sin(a),
+        h - 0.062,
+        1.08 * cos(a),
+        0.335,
+        0.076 + 0.109 * rnd(),
+        0.353,
+      )
     }
     make(wall, new T.CylinderGeometry(1.18, 1.21, 0.12, 32), packedSnow, 0, h - 0.131)
   }
@@ -718,7 +750,12 @@ export async function field(scene) {
   const disk = make(
     point,
     new T.CircleGeometry(5, 96),
-    new T.MeshBasicMaterial({ color: '#ffbd25', opacity: 0.23, transparent: true, depthWrite: false }),
+    new T.MeshBasicMaterial({
+      color: '#ffbd25',
+      opacity: 0.23,
+      transparent: true,
+      depthWrite: false,
+    }),
   )
   disk.rotation.x = -PI / 2
   const flag = make(point, new T.OctahedronGeometry(0.41), glow('#ffffaf'), 0, 3.6)
@@ -735,7 +772,10 @@ export async function field(scene) {
       surfaces.push(o)
     }
   })
+  const viewVolume = new T.Frustum()
+  const projection = new T.Matrix4()
   function update(t, g, cam, size, home = false) {
+    waterClock.value = t
     items(cam.position)
     lighting(g.dusk ?? true)
     if (target.distanceTo(cam.position) > 6 || !t) {
@@ -746,7 +786,11 @@ export async function field(scene) {
       )
       sunLight.position.copy(sun).multiplyScalar(92).add(target)
     }
-    point.position.set(g.area.x, g.area.y + 0.09, g.area.z)
+    point.position.set(
+      g.area.x,
+      inPool(g.area.x, g.area.z) && g.area.y > -1 && g.area.y < 0 ? waterY + 0.08 : g.area.y + 0.09,
+      g.area.z,
+    )
     for (const o of holidayTrees) {
       const [x, z] = o.userData.site
       o.visible = (x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 < 145 ** 2
@@ -754,17 +798,38 @@ export async function field(scene) {
     point.visible = !home && !!g.rule
     flag.rotation.y = t * 2
     flag.position.y = 3 + 0.23 * sin(t * 2.2)
-    for (const obj of [disk, flag, edge]) obj.material.color.set(g.teams[g.control]?.color || '#ffbf26')
+    for (const obj of [disk, flag, edge])
+      obj.material.color.set(g.teams[g.control]?.color || '#ffbf26')
+    viewVolume.setFromProjectionMatrix(
+      projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
+    )
+    const inTower =
+      cam.position.y > 5 &&
+      cam.position.y < 24.6 &&
+      cam.position.x > 155 &&
+      cam.position.x < 229 &&
+      cam.position.z > 14 &&
+      Math.abs(Math.hypot(cam.position.x - 207.784, cam.position.z - 7.63) - 48) < 5.3
     for (const m of chunks) {
       const bay = m.userData.bay
       if (bay) {
         const d = bay.box.distanceToPoint(cam.position)
         const h = Math.max(0, bay.box.min.y - cam.position.y, cam.position.y - bay.box.max.y)
-        m.visible =
-          d < bay.limit &&
+        // The sphere of a wide, flat storey also overlaps the floors above
+        // and below. Use the actual translated box, including for trim.
+        const nearby =
+          d < (bay.trim ? 37 : bay.limit) &&
           (!bay.underground || cam.position.y < 3.4) &&
-          (bay.limit > 60 || bay.details || h < (bay.limit < 30 ? 2.35 : 8.5))
-        m.castShadow = m.visible && m.material !== glass && d < (bay.limit < 30 ? 12 : 46)
+          (bay.limit > 60 || bay.details || h < (bay.limit < 30 ? 2.35 : 8.5)) &&
+          !(inTower && bay.repeated && bay.limit <= 56 && h > 2.4)
+        m.castShadow =
+          nearby &&
+          m.material !== glass &&
+          !bay.trim &&
+          !bay.underground &&
+          d < (bay.limit < 30 ? 10 : 40)
+        m.visible = nearby && (m.castShadow || viewVolume.intersectsBox(bay.box))
+        if (m.visible && m.material !== glass) m.renderOrder = Math.min(0, Math.floor(d / 7) - 7)
         continue
       }
       const b = m.geometry.boundingSphere
@@ -778,7 +843,8 @@ export async function field(scene) {
     glows.s.value = size * (mode ? 0.79 : 0.43)
     chimes.forEach((m, i) => {
       const b = g.bells[i]
-      m.visible = !home && b.wait <= 0 && Math.hypot(cam.position.x - b.x, cam.position.z - b.z) < 59
+      m.visible =
+        !home && b.wait <= 0 && Math.hypot(cam.position.x - b.x, cam.position.z - b.z) < 59
       m.rotation.y = t * 2 + i
       m.position.y = b.y + 0.83 + 0.115 * sin(t * 3 + i)
     })

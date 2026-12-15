@@ -1,3 +1,4 @@
+import { sportLevel, inPool } from '../map/sports/levels.js'
 import { descents } from '../map/teaching/sublevel.js'
 import { inTheatre, belowHall, treadLimit } from '../map/teaching/theatre.js'
 import { classrooms } from './classrooms.js'
@@ -69,7 +70,11 @@ plans.onload = () => {
     const f = document.createElement('canvas')
     f.width = 324
     f.height = 236
-    f.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(values.buffer), 324, 236), 0, 0)
+    f.getContext('2d').putImageData(
+      new ImageData(new Uint8ClampedArray(values.buffer), 324, 236),
+      0,
+      0,
+    )
     house.push(f)
   }
   layer = c
@@ -105,7 +110,8 @@ function labels(s) {
         const y = Math.max(size, Math.min(H - 4, py - 6 + j * (size + 5)))
         const delta = Math.hypot(x - px, y - py + 6)
         if (delta >= best) continue
-        if (items.some((q) => Math.abs(q.x - x) < hw + q.hw && Math.abs(q.y - y) < size + 5)) continue
+        if (items.some((q) => Math.abs(q.x - x) < hw + q.hw && Math.abs(q.y - y) < size + 5))
+          continue
         at = { x, y }
         best = delta
       }
@@ -157,7 +163,7 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.fillText(s, x, y)
   }
   const dorm = residenceFloor(b)
-  const lower = b.y < -0.45 && !inTheatre(b)
+  const lower = b.y < -0.45 && !inTheatre(b) && !sportLevel(b)
   const floor = dorm >= 0 ? dorm : levelAt(b.y)
   const indoor =
     !b.flying &&
@@ -178,7 +184,15 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.fill()
     txt(
       '全校地图   /   ' +
-        (b.y < -0.4 ? (lower ? '地下一层' : '剧场') : floor + 1 + 'F') +
+        (sportLevel(b)
+          ? inPool(b.x, b.z)
+            ? '游泳馆'
+            : '下沉球馆'
+          : b.y < -0.4
+            ? lower
+              ? '地下一层'
+              : '剧场'
+            : floor + 1 + 'F') +
         '   ·   点击地名导航',
       W / 2,
       -15,
@@ -214,7 +228,8 @@ export function radar(ctx, g, yaw, w, h, large) {
         const foot = flight.at(-1)
         circle((foot.x + 50) * s, (foot.z + 250) * s, large ? 2.6 : 4.5, '#ffca54', '#654e2c')
       }
-    } else ctx.drawImage(layer, (sheet % 2) * 1200, Math.floor(sheet / 2) * 1360, 1200, 1360, 0, 0, W, H)
+    } else
+      ctx.drawImage(layer, (sheet % 2) * 1200, Math.floor(sheet / 2) * 1360, 1200, 1360, 0, 0, W, H)
     if (dorm >= 0 && house[dorm]) {
       if (dorm > 4) {
         ctx.drawImage(
@@ -248,7 +263,9 @@ export function radar(ctx, g, yaw, w, h, large) {
     if (!lower && floor < levels.length)
       for (const stair of stairways) {
         if (levels[floor] < stair.pts[0][2] || levels[floor] > stair.pts.at(-1)[2]) continue
-        const pts = stair.pts.filter((a) => a[2] >= levels[floor] - 0.18 && a[2] <= levels[floor] + 4.4)
+        const pts = stair.pts.filter(
+          (a) => a[2] >= levels[floor] - 0.18 && a[2] <= levels[floor] + 4.4,
+        )
         if (!pts.length) continue
         ctx.save()
         ctx.lineWidth = large ? 2 : 3

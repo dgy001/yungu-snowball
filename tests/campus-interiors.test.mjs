@@ -189,3 +189,70 @@ test('each floor-specific match spawn can walk or sprint to every floor-specific
     }
   }
 })
+
+test('residence sliders keep their original jambs and open leaf, on both ends of every floor', () => {
+  const [x, z] = landmark('宿舍客厅').start
+  for (const y of residenceHeights.slice(1)) {
+    const start = { x, y, z }
+    for (const [x, z] of [
+      [206, 51.7],
+      [172.45, 34.39],
+    ]) {
+      const path = trail(start, { x, y, z })
+      assert.ok(path?.length)
+      roundTrip([start, ...path])
+    }
+    for (const [x, z] of [
+      [205.22, 52.53],
+      [206.9, 52.57],
+      [171.4, 34.07],
+    ]) {
+      assert.equal(canStand(x, z, y), false)
+      assert.ok(blocked(x, y + 0.81, z, 0.062))
+    }
+  }
+})
+
+test('indoor steps descend one metre while both outdoor straights stay flat', () => {
+  for (const x of [-38, 38]) {
+    for (let z = -31; z <= 31; z++) assert.equal(surface(x, z, 0.25), 0.044)
+  }
+  const west = Array.from({ length: 15 }, (_, i) => 77.75 + i * 0.25)
+  const heights = west.map((x) => surface(x, -53, 0.25))
+  assert.equal(heights[0], 0.018)
+  assert.equal(heights.at(-1), -0.982)
+  assert.ok(new Set(heights).size >= 7)
+  for (let i = 1; i < heights.length; i++) {
+    const step = heights[i - 1] - heights[i]
+    assert.ok(step >= 0 && step <= 0.25)
+  }
+  roundTrip([
+    { x: 77.75, z: -53, y: 0.018 },
+    { x: 82, z: -53, y: -0.982 },
+  ])
+  assert.equal(landmark('室内篮球馆').y, -0.982)
+  assert.equal(landmark('羽毛球馆').y, -0.982)
+})
+
+test('swim in and out from all four pool edges, with both walking and sprinting', () => {
+  for (const [x, z, dx, dz] of [
+    [130, -17, 1, 0],
+    [157, -17, -1, 0],
+    [143, -26, 0, 1],
+    [143, -8, 0, -1],
+  ]) {
+    for (const sprint of [true, false]) {
+      const p = { x, z, y: surface(x, z, 0.24), vy: 0, hold: 0, walk: 0 }
+      const notes = []
+      const move = (direction) =>
+        physics(p, { x: direction * dx, z: direction * dz, sprint }, 1 / 60, (k) => notes.push(k))
+      for (let i = 0; i < 40; i++) move(1)
+      assert.equal(p.swimming, true)
+      assert.ok(Math.abs(p.y + 0.562) < 0.002)
+      assert.deepEqual(notes, ['splash'])
+      for (let i = 0; i < 42; i++) move(-1)
+      assert.equal(p.swimming, false)
+      assert.equal(p.y, 0.018)
+    }
+  }
+})

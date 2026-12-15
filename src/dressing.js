@@ -40,7 +40,10 @@ function kit(parent) {
     instance.updateMatrix()
     sets
       .get(key)
-      .items.push([mat.multiplyMatrices(anchor.matrix, instance.matrix).clone(), new T.Color(color)])
+      .items.push([
+        mat.multiplyMatrices(anchor.matrix, instance.matrix).clone(),
+        new T.Color(color),
+      ])
   }
   function finish() {
     for (const { kind, material, items } of sets.values()) {
@@ -125,11 +128,6 @@ function suites(root) {
   for (const [i, [x, z]] of doors.entries()) {
     const angle = Math.atan2(207.784 - x, z - 7.63)
     origin(x, 5.155, z, angle)
-    for (const sign of [-1, 1]) {
-      part(unit, wood, sign * 0.611, 1.058, 0.003, 0.066, 2.116, 0.243)
-      part(unit, '#825d42', sign * 0.587, 1.058, 0.14, 0.021, 2.116, 0.044)
-    }
-    part(unit, wood, 0, 2.094, 0.003, 1.28, 0.072, 0.246)
     part(unit, '#494d49', 0.771, 1.41, 0.154, 0.22, 0.17, 0.027)
     part(unit, inks[(i + 1) % 7], 0.771, 1.41, 0.171, 0.196, 0.148, 0.012)
     part(unit, cream, 0.77, 1.424, 0.179, 0.119, 0.016, 0.008)

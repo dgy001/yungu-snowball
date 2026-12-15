@@ -1,3 +1,4 @@
+import { sportLevel, courtAt, inPool } from '../map/sports/levels.js'
 import { upstairs } from './links.js'
 import { aperture, cellarLevel, descents, sublevelRoutes } from '../map/teaching/sublevel.js'
 import { hallRoutes, inTheatre, gates } from '../map/teaching/theatre.js'
@@ -40,14 +41,18 @@ function directions(goal, paths = grid) {
 }
 // Player navigation follows the same walls as movement. Only join corners if
 // all samples along the shortcut have clearance at ground level.
-const coords = (i) => ({ x: (i % stride) - 50, z: Math.floor(i / stride) - 250 })
+const coords = (i) => {
+  const x = (i % stride) - 50,
+    z = Math.floor(i / stride) - 250
+  return { x, z, y: courtAt(x, z) || inPool(x, z) ? surface(x, z, 0.24) : 0 }
+}
 function straight(a, b) {
   const n = Math.max(1, Math.ceil(len(a, b) * 6))
   for (let i = 1; i <= n; i++) {
     const x = a.x + ((b.x - a.x) * i) / n,
       z = a.z + ((b.z - a.z) * i) / n
     const y = surface(x, z, 0.24)
-    if (y < -0.44 || !canStand(x, z, y, 0.44)) return false
+    if ((y < -0.44 && !courtAt(x, z) && !inPool(x, z)) || !canStand(x, z, y, 0.44)) return false
     if (
       n > 10 &&
       (!canStand(x + 0.05, z, y, 0.44) ||
@@ -75,7 +80,7 @@ function staircase(a, b) {
   const rising = cellarLevel(a),
     top = rising ? b : a,
     bottom = rising ? a : b
-  if (Math.abs(top.y) > 0.55) return null
+  if (Math.abs(top.y) > 0.55 && !sportLevel(top)) return null
   const score = (r) => len(r[0], top) + len(r.at(-1), bottom)
   for (const steps of [...descents].sort((p, q) => score(p) - score(q))) {
     const approach = rising ? groundPath(steps[0], top) : groundPath(top, steps[0])
@@ -109,7 +114,7 @@ export function trail(a, pin) {
   if ((inside || toHall) && (pin.y < -0.25 || a.y < -0.25)) {
     const inner = inside ? a : pin,
       outer = inside ? pin : a
-    if (Math.abs(outer.y) > 1) return null
+    if (Math.abs(outer.y) > 1 && !sportLevel(outer)) return null
     for (const gate of [...gates].sort((a, b) => len(outer, a) - len(outer, b))) {
       const innerPath = inside ? theatre.path(inner, gate) : theatre.path(gate, inner)
       if (!innerPath) continue
@@ -169,7 +174,15 @@ function groundPath(a, pin) {
 export function updateTrail(g) {
   const a = g.me,
     p = g.pin
-  if (p && !a.out && (a.y < -0.4 || a.y > 1 || p.y < -0.4 || p.y > 1 || g.way?.row === 'indoor')) {
+  if (
+    p &&
+    !a.out &&
+    ((a.y < -0.4 && !sportLevel(a)) ||
+      a.y > 1 ||
+      (p.y < -0.4 && !sportLevel(p)) ||
+      p.y > 1 ||
+      g.way?.row === 'indoor')
+  ) {
     const q = g.way
     const pts = q?.points
     let offRoute = false
@@ -195,7 +208,11 @@ export function updateTrail(g) {
     }
     const points = g.way.points
     if (points)
-      while (points.length > 1 && len(a, points[0]) < 0.4 && Math.abs(a.y - (points[0].y ?? 0)) < 0.65)
+      while (
+        points.length > 1 &&
+        len(a, points[0]) < 0.4 &&
+        Math.abs(a.y - (points[0].y ?? 0)) < 0.65
+      )
         g.way.prev = points.shift()
     return
   }

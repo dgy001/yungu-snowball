@@ -162,8 +162,11 @@ let mode = 'loading',
   acc = 0,
   then = 0
 const brand =
-  '<div class="brand">' + I('Snowflake', 39) + '<div>云谷学校<small>YUNGU SCHOOL</small></div></div>'
-const music = () => icon('sound', opt.sound ? 'Volume2' : 'VolumeX', opt.sound ? '静音' : '开启声音')
+  '<div class="brand">' +
+  I('Snowflake', 39) +
+  '<div>云谷学校<small>YUNGU SCHOOL</small></div></div>'
+const music = () =>
+  icon('sound', opt.sound ? 'Volume2' : 'VolumeX', opt.sound ? '静音' : '开启声音')
 function header() {
   top.innerHTML =
     mode === 'home'
@@ -254,8 +257,8 @@ function panel(name) {
     const area = zones[opt.zone]
     // Keep zone IDs stable for old saves while grouping the indoor choices first.
     const order = [
-      16, 17, 11, 24, 15, 27, 26, 21, 28, 22, 18, 20, 25, 19, 29, 30, 12, 13, 14, 3, 1, 10, 5, 4, 0, 8,
-      9, 7, 2, 23, 6,
+      16, 17, 11, 24, 15, 27, 26, 21, 28, 22, 18, 20, 25, 19, 29, 30, 12, 13, 14, 3, 1, 10, 5, 4, 0,
+      8, 9, 7, 2, 23, 6,
     ]
     const others = zones.map((_, i) => i).filter((i) => !order.includes(i))
     const preview = opt.zone < 31 ? opt.zone : 0
@@ -386,7 +389,9 @@ function panel(name) {
       (!end && !opt.time ? B('finish', '结束并结算', 'settle') : '') +
       '<div class="links">' +
       B('home', I('House', 17) + ' 返回首页') +
-      (end ? '' : B('rescue', I('MapPin', 17) + ' 脱困') + B('restart', I('RotateCcw', 17) + ' 重开')) +
+      (end
+        ? ''
+        : B('rescue', I('MapPin', 17) + ' 脱困') + B('restart', I('RotateCcw', 17) + ' 重开')) +
       B('help', I('CircleHelp', 17) + ' 玩法') +
       '</div>'
   }
@@ -472,6 +477,11 @@ function emit(k, a, b, rebound, splash) {
     sound.play('lead')
     notice('金铃连投！')
   }
+  if (k === 'basket' && b === me) {
+    sound.play('burst')
+    notice('空心入筐 · 暴雪连投 5 秒', 1.5)
+  }
+  if (k === 'splash' && (a === me || Math.hypot(a.x - me.x, a.z - me.z) < 12)) sound.play('splash')
   if (k === 'heal') sound.play('heal')
   if (k === 'wave') {
     sound.play('wave')
@@ -483,7 +493,8 @@ function emit(k, a, b, rebound, splash) {
   }
   if (k === 'blizzard') sound.play('burst')
   if (k === 'flurry') sound.play('flurry')
-  if (k === 'powder' && a.owner === me && Math.hypot(a.x - me.x, a.z - me.z) < 13) sound.play('swish')
+  if (k === 'powder' && a.owner === me && Math.hypot(a.x - me.x, a.z - me.z) < 13)
+    sound.play('swish')
   if (k === 'toss' && a === me) sound.play('snow')
   if (k === 'dash' && a === me) sound.play('dash')
   if (k === 'reach' && a === me) sound.play('catch')
@@ -581,6 +592,11 @@ function start() {
  ${touch ? '<div class="pad"><div id="stick"></div></div>' : ''}<div id="table"></div>`
   v.frame(g, false, 0, null, true)
   hud()
+  const area = (place || g.area).name
+  if (area === '室内篮球馆' || area === '风雨球场')
+    notice(touch ? '轻点篮圈投篮 · 命中获暴雪连投' : '瞄准篮圈，准星变金后按 F 投篮', 3.2)
+  if (area === '游泳馆')
+    notice(touch ? '游向池边自动上岸 · 点跳跃出水' : '游向池边自动上岸 · 空格跃出水面', 3.2)
   then = performance.now()
 }
 function pause() {
@@ -620,7 +636,8 @@ function hud() {
         ? '沿路 ' +
           Math.round(
             path.reduce(
-              (sum, q, i) => sum + Math.hypot(q.x - (path[i - 1] || a).x, q.z - (path[i - 1] || a).z),
+              (sum, q, i) =>
+                sum + Math.hypot(q.x - (path[i - 1] || a).x, q.z - (path[i - 1] || a).z),
               0,
             ),
           )
@@ -652,7 +669,8 @@ function hud() {
   if (g.t > messageUntil) $('news').textContent = ''
   if ($('health').dataset.val !== String(a.left)) {
     $('health').dataset.val = a.left
-    $('health').innerHTML = '<i></i>'.repeat(a.left) + '<i class="lost"></i>'.repeat(g.limit - a.left)
+    $('health').innerHTML =
+      '<i></i>'.repeat(a.left) + '<i class="lost"></i>'.repeat(g.limit - a.left)
   }
   $('status').textContent = a.grab
     ? '反弹中'
@@ -886,7 +904,8 @@ document.addEventListener('keydown', (e) => {
     if (k === 'Enter' && mode === 'home' && !dialog && !e.target.closest('button')) act('play')
     return
   }
-  if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault()
+  if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k))
+    e.preventDefault()
   if (e.repeat) return
   keys.add(k)
   if (k === 'Tab') tab = true
@@ -952,7 +971,8 @@ function tick() {
         ? v.aimAt(g, typeof tap === 'object' ? tap : null)
         : null,
   })
-  if (Math.floor(g.me.walk / 4.2) !== lastStep && !g.me.out) sound.play('step')
+  if (Math.floor(g.me.walk / 4.2) !== lastStep && !g.me.out)
+    sound.play(g.me.swimming ? 'stroke' : 'step')
   impulse.clear()
   if (g.me.toss !== sent || g.me.out || g.me.grab) {
     tap = null

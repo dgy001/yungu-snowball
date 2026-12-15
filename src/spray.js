@@ -1,3 +1,4 @@
+import { waterY } from '../map/sports/levels.js'
 import * as T from 'three'
 import { tau } from './game.js'
 
@@ -36,7 +37,7 @@ export function spray(scene) {
      float mist=1.-smoothstep(.0,1.,d+noise);
      float chip=1.-smoothstep(.69,.99,d+noise);
      bool puff=data.y<.5;
-     vec3 tint=data.y>1.5?vec3(.39,.91,1.):vec3(.88,.935,1.);
+     vec3 tint=data.y>2.5?vec3(1.,.60,.075):data.y>1.5?vec3(.39,.91,1.):vec3(.88,.935,1.);
      gl_FragColor=vec4(tint*(.92-.15*q.y+noise),data.x*(puff?mist*mist:chip));
      #include <colorspace_fragment>
    }`,
@@ -53,6 +54,30 @@ export function spray(scene) {
     details.setXYZW(count++, r, a, type, seed)
   }
   function event(k, b, a) {
+    if (k === 'splash' || k === 'basket') {
+      const water = k === 'splash',
+        n = water ? 36 : 115
+      for (let i = 0; i < n; i++) {
+        const angle = (tau * i) / n,
+          dx = Math.cos(angle),
+          dz = Math.sin(angle)
+        const speed = water ? 0.6 + Math.random() * 1.6 : 2.8 + Math.random() * 3.1
+        pool.push({
+          x: b.x + 0.22 * dx,
+          z: b.z + 0.22 * dz,
+          y: water ? waterY + 0.01 : b.y,
+          dx: dx * speed,
+          dz: dz * speed,
+          dy: Math.random() * (water ? 2.1 : 4.8) + 0.5,
+          life: water ? 0.32 + 0.11 * Math.random() : 0.56 + 0.36 * Math.random(),
+          age: 0,
+          size: 0.026 + Math.random() * (water ? 0.044 : 0.07),
+          seed: i,
+          type: i % 3 ? (water ? 2 : 3) : 1,
+        })
+      }
+      return
+    }
     if (k === 'wave') {
       for (let i = 0; i < 235; i++) {
         const a = (i * tau) / 235,
@@ -94,7 +119,10 @@ export function spray(scene) {
         dx: v * Math.cos(angle),
         dz: v * Math.sin(angle),
         dy: (Math.random() - 0.16) * (mist ? 1.4 : end ? 5 : 3.18),
-        life: (0.32 + Math.random() * 0.38) * (mist ? 1.16 : 1) * (big ? 1.38 : k === 'toss' ? 0.36 : 1),
+        life:
+          (0.32 + Math.random() * 0.38) *
+          (mist ? 1.16 : 1) *
+          (big ? 1.38 : k === 'toss' ? 0.36 : 1),
         seed: Math.random() * 30,
         age: 0,
         mist,
@@ -113,7 +141,10 @@ export function spray(scene) {
       const adjust = first && !ball.owner.id ? Math.max(0, 1 - ball.age / 0.115) ** 2 : 0
       const pos = model.position.set(ball.x, ball.y, ball.z)
       if (adjust)
-        pos.addScaledVector(new T.Vector3(0.231, -0.115, -0.11).applyQuaternion(cam.quaternion), adjust)
+        pos.addScaledVector(
+          new T.Vector3(0.231, -0.115, -0.11).applyQuaternion(cam.quaternion),
+          adjust,
+        )
       model.rotation.x = ball.age * 7
       model.scale.setScalar((ball.charged ? 1.57 : 1) * (1 - 0.37 * adjust))
       for (let i = 0; i < 7; i++) {

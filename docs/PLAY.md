@@ -1,6 +1,6 @@
 # 云谷雪球大战 · 全校圣诞赛
 
-双击「云谷雪球大战-全校版.html」，建议使用支持 WebGL 2 和 DecompressionStream 的新版 Chrome。单文件已包含校园模型、四枚院徽、纹理、字体和音效代码，运行时无需网络或本地服务器。比赛由 1 名本机玩家和 7 名电脑选手组成。
+打开 Release 附件或本地构建的 `index.html`，建议使用支持 WebGL 2 和 DecompressionStream 的新版 Chrome。单文件已包含校园模型、四枚院徽、纹理、字体和音效代码，运行时无需网络或本地服务器。比赛由 1 名本机玩家和 7 名电脑选手组成。
 
 ## 开局和移动
 
@@ -73,7 +73,7 @@ Mac 触控板建议右手单指转向，左手按 F 投球。按住 J 会追投�
 
 ## 重建
 
-使用 Node.js 22 或更新版本，在包含 package.json 的源码目录执行以下命令。首次安装依赖需要网络。
+使用 Node.js 22.17+ 或 24 LTS，在包含 package.json 的源码目录执行以下命令。首次安装依赖需要网络。
 
 ```sh
 npm ci
@@ -81,4 +81,4 @@ npm test
 npm run build
 ```
 
-产物在 dist/index.html。src/game.js 管理物理、电脑选手、计分与换点。src/look.js 管理转向。src/paths.js 包含预先计算的地面通行网格，src/stairways.js 保存五组楼梯路线。src/classrooms.js 定义三排教室的通道节点和室内寻路。src/land.js 内嵌从校园几何预处理的多层碰撞区间。src/field.js、src/materials.js、src/spray.js、src/feedback.js、src/players.js、src/mitten.js、src/lens.js 与 src/view.js 负责渲染。src/main.js 和 src/map.js 管理菜单、输入及地图。test.mjs 包括穿越校园的步行路线、室外各地标飞行落地、五组楼梯双向步行与跑步、18 间教室与 9 处低窗的 108 次双向通行测试、36 条同排室内导航路线、四场室内开局测试、七条双向通道、十条自动规划的地面路线、不同帧率下的触控板增量、跨区追踪、上下层隔离、占点轮换、手动结算、分队、雪堡遮挡、快速投球、雪浪、恢复和 36 局模拟比赛。
+产物在 dist/index.html。src/game.js 管理电脑选手、计分与换点。src/core.js 保存基础常量，src/campus.js 定义地点，src/motion.js 管理物理，src/navigation.js 管理寻路。地图改动见[修地图教程](MAP.md)。src/look.js 管理转向。src/paths.js 包含预先计算的地面通行网格，src/stairways.js 保存五组楼梯路线。src/classrooms.js 定义三排教室的通道节点和室内寻路。src/land.js 内嵌从校园几何预处理的多层碰撞区间。src/field.js、src/materials.js、src/spray.js、src/feedback.js、src/players.js、src/mitten.js、src/lens.js 与 src/view.js 负责渲染。src/main.js 和 src/map.js 管理菜单、输入及地图。test.mjs 包括穿越校园的步行路线、室外各地标飞行落地、五组楼梯双向步行与跑步、18 间教室与 9 处低窗的 108 次双向通行测试、36 条同排室内导航路线、四场室内开局测试、七条双向通道、十条自动规划的地面路线、不同帧率下的触控板增量、跨区追踪、上下层隔离、占点轮换、手动结算、分队、雪堡遮挡、快速投球、雪浪、恢复和 36 局模拟比赛。

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { patches } from '../.cache/patches.js'
 import { zones, route } from '../src/campus.js'
-import { physics, surface, canStand, blocked } from '../src/motion.js'
+import { physics, surface, canStand, blocked, clear } from '../src/motion.js'
 import { Game } from '../src/game.js'
 import { trail, theatre } from '../src/navigation.js'
 import { doors } from '../map/residence/places.js'
@@ -255,4 +255,136 @@ test('swim in and out from all four pool edges, with both walking and sprinting'
       assert.equal(p.y, 0.018)
     }
   }
+})
+
+const atFloor = ([x, z]) => ({ x, z, y: surface(x, z, 0.24) })
+
+test('dining entrances work in both directions with the display, frames and tables in place', () => {
+  roundTrip(
+    [
+      [66.5, -82.1],
+      [70, -82.1],
+    ].map(atFloor),
+  )
+  for (const z of [-90.485, -85.235]) {
+    for (const offset of [-0.25, 0, 0.25]) {
+      const passage = [
+        [73, z + offset],
+        [78, z + offset],
+      ].map(atFloor)
+      assert.ok(clear(...passage))
+      roundTrip(passage)
+    }
+  }
+  for (const end of [-89.45, -86.4]) {
+    const passage = [
+      [73, end],
+      [75.55, end],
+      [75.55, -87.86],
+      [78, -87.86],
+    ].map(atFloor)
+    assert.ok(clear(passage[2], passage[3]))
+    roundTrip(passage)
+  }
+  for (const [x, aisle] of [
+    [104.14, 106.59],
+    [106.59, 106.59],
+    [112.54, 114.99],
+    [114.99, 114.99],
+  ]) {
+    const passage = [
+      [x, -100],
+      [x, -97.15],
+      [aisle, -97.15],
+      [aisle, -94],
+    ].map(atFloor)
+    assert.ok(clear(passage[0], passage[1]))
+    roundTrip(passage)
+  }
+})
+
+test('dining windows, jambs, display and gallery wall stop players and snowballs', () => {
+  for (const [x, z, dx, dz] of [
+    [67.83, -81, 0.55, 0],
+    [75.83, -81, 1, 0],
+    [75.83, -89.35, 0.52, 0],
+    [75.11, -87.62, 0.44, 0],
+    [134.94, -82, 1, 0],
+    [108.14, -98.17, 0, 1],
+    [105.36, -98.17, 0, 1],
+  ]) {
+    assert.equal(canStand(x, z, 0), false, [x, z].join())
+    for (const h of [0.84, 1.8]) assert.ok(blocked(x, h, z, 0.062), [x, h, z].join())
+    for (const dir of [1, -1]) {
+      const a = atFloor([x - dir * dx, z - dir * dz])
+      const b = atFloor([x + dir * dx, z + dir * dz])
+      assert.equal(clear(a, b), false, [x, z].join())
+      assert.ok(canStand(a.x, a.z, a.y), JSON.stringify(a))
+      for (const sprint of [false, true]) {
+        const p = { ...a, vy: 0, hold: 0, walk: 0 }
+        for (let i = 0; i < 35; i++)
+          physics(p, { x: dir * Math.sign(dx), z: dir * Math.sign(dz), sprint }, 1 / 60, () => {})
+        assert.ok(dir * ((p.x - x) * dx + (p.z - z) * dz) < 0, [x, z, dir, sprint].join())
+      }
+    }
+  }
+  assert.ok(blocked(107.18, 2.43, -98.17))
+})
+
+test('dining routes cross the gallery directly and use the north doors for the lawn', () => {
+  const hall = atFloor([107.5, -86])
+  for (const [end, limit] of [
+    [[71, -81], 50],
+    [[140, -82], 75],
+  ]) {
+    const dest = atFloor(end)
+    for (const [a, b] of [
+      [hall, dest],
+      [dest, hall],
+    ]) {
+      const path = trail(a, b)
+      assert.ok(path?.length)
+      assert.equal(path.at(-1), b)
+      let length = 0,
+        prev = a
+      for (const pt of path) {
+        length += Math.hypot(pt.x - prev.x, pt.z - prev.z)
+        prev = pt
+      }
+      assert.ok(length < limit, 'detour ' + length)
+      if (dest.x > 130) assert.ok(path.some((p) => p.z < -98.17))
+      for (const sprint of [false, true]) walk([a, ...path], sprint)
+    }
+  }
+})
+
+test('fast snowballs burst on thin dining glass at different starting distances but clear the doors', () => {
+  const g = new Game({ seed: 301, zone: zones.indexOf(landmark('食堂')) })
+  g.p = [g.me]
+  for (const dir of [1, -1])
+    for (let i = 0; i < 24; i++) {
+      for (const [z, glass] of [
+        [-89.35, true],
+        [-81, true],
+        [-85.235, false],
+        [-90.485, false],
+      ]) {
+        const b = {
+          x: 75.84 - dir * (0.7 + i * 0.025),
+          y: 0.84,
+          z,
+          vx: dir * 34,
+          vy: 0,
+          vz: 0,
+          owner: g.me,
+          age: 0,
+          live: true,
+          ttl: 1,
+        }
+        g.balls = [b]
+        for (let n = 0; n < 4; n++) g.tick()
+        assert.equal(g.balls.length, glass ? 0 : 1, [dir, z, i].join())
+        if (glass) assert.ok(Math.abs(b.x - 75.84) < 0.25, JSON.stringify([b.x, dir, z, i]))
+      }
+    }
 })

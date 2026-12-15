@@ -308,23 +308,42 @@ for (const { id, pts } of stairways) {
   }
   console.log('Walked and ran up and down', id)
 }
+// The old shortcuts at z=-81 and x=135 crossed a full-height glass panel
+// and an exterior window. Keep the same destinations via the surveyed doors.
+const throughGallery = [
+  [66.5, -81],
+  [66.5, -82.1],
+  [70, -82.1],
+]
+const intoDining = [
+  [70, -85.235],
+  [78, -85.235],
+  [78, -81],
+]
 for (const p of [
   [
     [26.5, -72],
     [26.5, -89],
     [51, -89],
     [51, -81],
+    ...throughGallery.slice(0, 2),
+    [69.5, -82.1],
     [69.5, -81],
     [69.5, -96],
     [66.75, -96],
   ],
   [
     [47, -81],
-    [75, -81],
+    ...throughGallery,
+    ...intoDining,
     [82, -81],
     [82, -82.1],
     [128, -82.1],
     [128, -82],
+    [115, -82],
+    [115, -99],
+    [136, -99],
+    [138, -84],
     [140, -82],
   ],
   [
@@ -336,21 +355,20 @@ for (const p of [
     [44, -140],
     [44, -178],
   ],
-  [
-    [36, -26],
-    [57, -26],
-    [57, -81],
-    [82, -81],
-  ],
+  [[36, -26], [57, -26], [57, -81], ...throughGallery, ...intoDining, [82, -81]],
   [
     [-4.5, -144],
     [-4.5, -158.25],
   ],
   [
     [69, -81],
+    [70, -81],
+    ...intoDining,
     [82, -81],
     [82, -82.1],
     [107.5, -82.1],
+    [106.6, -97],
+    [106.6, -99],
     [107.5, -107],
   ],
 ]) {

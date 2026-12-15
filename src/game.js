@@ -776,13 +776,27 @@ export class Game {
       b.ttl -= dt
       b.age += dt
       b.vy -= 11.5 * dt
-      b.x += dt * b.vx
-      b.z += dt * b.vz
-      b.y += dt * b.vy
-      if (
-        blocked(b.x, b.y, b.z, 0.062) ||
-        blocked(b.x - b.vx * dt * 0.5, b.y - b.vy * dt * 0.5, b.z - b.vz * dt * 0.5, 0.05)
-      ) {
+      // A fast throw travels 57 cm per tick. Check the segment in order so
+      // it cannot skip a 25 cm window cell, and show the snow at first contact.
+      const parts = Math.max(
+        2,
+        Math.ceil((Math.max(Math.abs(b.vx), Math.abs(b.vy), Math.abs(b.vz)) * dt) / 0.22),
+      )
+      const x = b.x,
+        y = b.y,
+        z = b.z
+      let hit = false
+      for (let part = 1; part <= parts; part++) {
+        const t = dt * (part / parts)
+        b.x = x + t * b.vx
+        b.y = y + t * b.vy
+        b.z = z + t * b.vz
+        if (blocked(b.x, b.y, b.z, part === parts ? 0.062 : 0.05)) {
+          hit = true
+          break
+        }
+      }
+      if (hit) {
         b.ttl = -1
         this.emit('powder', b)
         continue

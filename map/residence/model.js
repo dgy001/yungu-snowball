@@ -1,4 +1,5 @@
 import * as T from 'three'
+import diningEntrances from '../dining/entrances.bin'
 import { shifted } from '../sports/superseded.js'
 import lower from '../teaching/lower.bin'
 import leaves from '../teaching/leaves.bin'
@@ -75,6 +76,7 @@ export async function residence(root) {
       fixtures,
       entry,
       finishes,
+      diningEntrances,
     ].map((bytes) => unpack(root, bytes)),
   )
 }

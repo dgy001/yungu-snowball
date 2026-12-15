@@ -1,9 +1,10 @@
+import { diningContact } from '../map/dining/thresholds.js'
 import { courtAt, inPool, waterY } from '../map/sports/levels.js'
 import { aperture, overCellar } from '../map/teaching/sublevel.js'
 import { belowHall } from '../map/teaching/theatre.js'
 import { perimeter, clamp, len } from './core.js'
 import { zones, obstacles } from './campus.js'
-import { stack } from './terrain.js'
+import { stack, hasPatch } from './terrain.js'
 const { sin, cos } = Math
 // The top surface is used for snow-covered spawning sites. During movement
 // the floor and the underside of each overhang are queried independently.
@@ -34,6 +35,8 @@ export function ground(p) {
   return floor
 }
 export function intersects(x, z, y0, y1) {
+  const local = diningContact(x, z, y0, y1)
+  if (local !== null && !hasPatch(x, z)) return local
   const col = stack(x, z)
   for (let i = 0; i < col.length; i += 2) {
     if (col[i] > y1) break

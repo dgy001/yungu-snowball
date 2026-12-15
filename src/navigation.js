@@ -1,3 +1,4 @@
+import { diningZ, diningEdges } from '../map/dining/thresholds.js'
 import { sportLevel, courtAt, inPool } from '../map/sports/levels.js'
 import { upstairs } from './links.js'
 import { aperture, cellarLevel, descents, sublevelRoutes } from '../map/teaching/sublevel.js'
@@ -43,7 +44,7 @@ function directions(goal, paths = grid) {
 // all samples along the shortcut have clearance at ground level.
 const coords = (i) => {
   const x = (i % stride) - 50,
-    z = Math.floor(i / stride) - 250
+    z = diningZ(x, Math.floor(i / stride) - 250)
   return { x, z, y: courtAt(x, z) || inPool(x, z) ? surface(x, z, 0.24) : 0 }
 }
 function straight(a, b) {
@@ -69,6 +70,8 @@ refreshEdges(
   paths,
   (x, z, y) => canStand(x, z, y) && (!aperture(x, z) || surface(x, z, 0.24) > -0.44),
   straight,
+  diningZ,
+  diningEdges,
 )
 export const dormRoutes = localRoutes(canStand, surface)
 export const rooms = schoolRoutes(
@@ -241,7 +244,7 @@ export function routeGround(g, a, dest) {
     for (let v = -1; v <= 1; v++) {
       const cost = dist[k + u + v * stride],
         x = Math.round(a.x) + u - a.x,
-        z = Math.round(a.z) + v - a.z
+        z = diningZ(Math.round(a.x) + u, Math.round(a.z) + v) - a.z
       if (!cost || cost >= best || !canStand(a.x + x * 0.5, a.z + z * 0.5, 0)) continue
       dx = x
       dz = z

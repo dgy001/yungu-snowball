@@ -78,6 +78,9 @@ export const changed = edits(
   [...ops.filter((o) => o.type === 'cut'), ...ops.filter((o) => o.type !== 'cut')],
   (x, z) => subfloor.get(cellKey(x, z)) ?? updated.get(cellKey(x, z)) ?? survey(x, z),
 )
+// Rounding corrections for baked geometry must never override authored edits.
+const patched = new Set(changed.keys())
+export const hasPatch = (x, z) => patched.has(cellKey(x, z))
 for (const [key, col] of updated) if (!changed.has(key)) changed.set(key, subfloor.get(key) ?? col)
 export function stack(x, z) {
   const key = cellKey(x, z)
@@ -103,7 +106,7 @@ export function updateRoof(texture) {
   texture.needsUpdate = true
 }
 // The ground navigation cache also includes cells next to an edit.
-export function refreshEdges(grid, paths, stand, straight) {
+export function refreshEdges(grid, paths, stand, straight, waypointZ, extraEdges) {
   const dirty = new Set()
   const touched = new Set()
   for (const k of changed.keys()) {
@@ -115,10 +118,12 @@ export function refreshEdges(grid, paths, stand, straight) {
       for (let j = Math.round(z) - 2; j <= Math.round(z) + 2; j++)
         if (i >= -46 && i <= 245 && j >= -245 && j <= 86) dirty.add(i + 50 + (j + 250) * 300)
   }
+  extraEdges((x, z) => dirty.add(x + 50 + (z + 250) * 300))
   for (const i of dirty) {
     grid[i] = paths[i] = 0
     const x = (i % 300) - 50,
-      z = Math.floor(i / 300) - 250
+      row = Math.floor(i / 300) - 250,
+      z = waypointZ(x, row)
     if (!stand(x, z, 0)) continue
     for (const [u, v, bit] of [
       [1, 0, 1],
@@ -127,8 +132,8 @@ export function refreshEdges(grid, paths, stand, straight) {
       [0, -1, 8],
     ]) {
       const a = { x, z },
-        b = { x: x + u, z: z + v }
-      if (!stand(b.x, b.z, 0) || !stand(x + u / 2, z + v / 2, 0)) continue
+        b = { x: x + u, z: waypointZ(x + u, row + v) }
+      if (!stand(b.x, b.z, 0) || !stand(x + u / 2, (z + b.z) / 2, 0)) continue
       grid[i] |= bit
       if (straight(a, b) && straight(b, a)) paths[i] |= bit
     }

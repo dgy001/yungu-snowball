@@ -1,0 +1,66 @@
+// Share only the game coordinates, never a local path. This is a developer
+// shortcut for the offline game, not player state for network matches.
+export function parseSpot(hash) {
+  if (!hash.startsWith('#at=')) return null
+  const tokens = hash.slice(4).split(',')
+  if (tokens.length !== 5 || tokens.some((s) => !/^[-+]?\d+(\.\d+)?$/.test(s))) return null
+  const [x, y, z, yaw, pitch] = tokens.map(Number)
+  if (
+    x < -46 ||
+    x > 245 ||
+    y < -0.25 ||
+    y > 40 ||
+    z < -245 ||
+    z > 86 ||
+    Math.abs(yaw) > 6.284 ||
+    pitch < -1.27 ||
+    pitch > 0.92
+  )
+    return null
+  return { x, y, z, start: [x, z, yaw, pitch] }
+}
+export function spot(p, yaw, pitch) {
+  return '#at=' + [p.x, p.y, p.z, yaw % (2 * Math.PI), pitch].map((n) => Number(n.toFixed(3))).join(',')
+}
+export function inspector() {
+  let show = false,
+    token = ''
+  const el = document.createElement('output')
+  el.id = 'coordinates'
+  document.body.append(el)
+  return {
+    reset() {
+      show = false
+      el.hidden = true
+    },
+    toggle() {
+      show = !show
+    },
+    draw(active, p, view) {
+      el.hidden = !show || !active
+      if (el.hidden) return
+      token = spot(p, view.angle(), view.pitch())
+      el.textContent =
+        'X ' +
+        p.x.toFixed(2) +
+        '  Y ' +
+        p.y.toFixed(2) +
+        '  Z ' +
+        p.z.toFixed(2) +
+        '   ·   K 复制定位\n' +
+        token
+    },
+    copy() {
+      if (!show || !token) return
+      if (navigator.clipboard)
+        navigator.clipboard
+          .writeText(token)
+          .then(() => {
+            el.dataset.copied = 'yes'
+            setTimeout(() => delete el.dataset.copied, 1500)
+          })
+          .catch(() => prompt('复制定位', token))
+      else prompt('复制定位', token)
+    },
+  }
+}

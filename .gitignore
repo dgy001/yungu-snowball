@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.cache/
+.playwright-cli/
+.env
+.env.*
+.DS_Store
+*.log
+*.blend*
+*.zip
+*.bak
+.idea/
+.vscode/

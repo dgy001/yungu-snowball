@@ -1,0 +1,155 @@
+import { perimeter, clamp, len } from './core.js'
+import { zones, obstacles } from './campus.js'
+import { stack } from './terrain.js'
+const { sin, cos } = Math
+// The top surface is used for snow-covered spawning sites. During movement
+// the floor and the underside of each overhang are queried independently.
+const base = (x, z) => (x >= -44 && x < 51 && Math.abs(z) < 77 ? 0.044 : -0.122)
+export function surface(x, z, below = Infinity) {
+  const col = stack(x, z)
+  for (let i = col.length - 1; i >= 1; i -= 2)
+    if (col[i] <= below + 0.04) return Math.max(base(x, z), col[i] + 0.018)
+  return base(x, z)
+}
+export function ground(p) {
+  let floor = surface(p.x, p.z, p.y + 0.055)
+  for (const o of obstacles) {
+    if (o.base + o.h > p.y + 0.08 || Math.abs(p.x - o.x) > o.r + 0.29) continue
+    if ((p.x - o.x) ** 2 + (p.z - o.z) ** 2 < (o.r + 0.29) ** 2)
+      floor = Math.max(floor, o.base + o.h + 0.015)
+  }
+  return floor
+}
+export function intersects(x, z, y0, y1) {
+  const col = stack(x, z)
+  for (let i = 0; i < col.length; i += 2) {
+    if (col[i] > y1) break
+    if (col[i + 1] > y0) return true
+  }
+  return false
+}
+for (const z of zones) z.y = surface(z.x, z.z, z.level === undefined ? Infinity : z.level + 0.32)
+for (const o of obstacles) o.base = surface(o.x, o.z)
+export function blocked(x, y, z, margin = 0) {
+  if (y < base(x, z) + 0.055 || intersects(x, z, y - 0.075 - margin, y + 0.07 + margin)) return true
+  for (const ob of obstacles)
+    if (
+      y > ob.base - 0.04 &&
+      y < ob.h + ob.base &&
+      (ob.x - x) ** 2 + (ob.z - z) ** 2 < (ob.r + margin) ** 2
+    )
+      return true
+  return false
+}
+export function clear(a, b) {
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    dy = b.y - a.y,
+    q = dx * dx + dz * dz
+  const count = Math.ceil(Math.sqrt(q + dy * dy) * 4.5)
+  for (let j = 1; j < count; j++) {
+    const f = j / count,
+      y = a.y + dy * f + 0.62
+    if (intersects(a.x + dx * f, a.z + dz * f, y - 0.045, y + 0.045)) return false
+  }
+  for (const ob of obstacles) {
+    const t = clamp(((ob.x - a.x) * dx + (ob.z - a.z) * dz) / (q || 1), 0, 1),
+      y = a.y + dy * t + 0.62
+    if (
+      y > ob.base &&
+      y < ob.h + ob.base &&
+      (a.x + t * dx - ob.x) ** 2 + (a.z + t * dz - ob.z) ** 2 < ob.r ** 2
+    )
+      return false
+  }
+  return true
+}
+const [west, east, north, south] = perimeter
+export function canStand(x, z, y, stepHeight = 0.5) {
+  if (x < west || x > east || z < north || z > south) return false
+  const lo = y + stepHeight,
+    hi = y + 1.02
+  if (
+    intersects(x, z, lo, hi) ||
+    intersects(x - 0.18, z, lo, hi) ||
+    intersects(x + 0.18, z, lo, hi) ||
+    intersects(x, z - 0.18, lo, hi) ||
+    intersects(x, z + 0.18, lo, hi)
+  )
+    return false
+  for (const ob of obstacles) {
+    if (hi < ob.base || y >= ob.base + ob.h - 0.004 || Math.abs(x - ob.x) > ob.r + 0.3) continue
+    if ((x - ob.x) ** 2 + (z - ob.z) ** 2 < (ob.r + 0.29) ** 2) return false
+  }
+  return true
+}
+export function moveAxis(a, x, z) {
+  const up = a.vy < -1 ? 0.16 : 0.505
+  if (!canStand(x, z, a.y, up)) return
+  const y = surface(x, z, a.y + up - 0.04)
+  // Neighbouring treads can reach the shins. Test headroom above the new
+  // step separately, keeping the body radius for walls and handrails.
+  if (y > a.y && (intersects(x, z, y + 0.06, y + 1.025) || !canStand(x, z, y, 0.39))) return
+  a.x = x
+  a.z = z
+  if (y > a.y) {
+    a.y = y
+    a.vy = Math.max(0, a.vy)
+  }
+}
+export function physics(a, m, dt, emit) {
+  const floor = ground(a),
+    standing = a.y <= floor + 0.03 && a.vy <= 0
+  const prev = a.lifting
+  // Keep a recovery location outside enclosed interiors.
+  if (!a.id && standing && Math.abs(surface(a.x, a.z) - a.y) < 0.25 && canStand(a.x, a.z, a.y, 0.05)) {
+    if (!a.refuge || len(a, a.refuge) > 6) a.refuge = { x: a.x, y: a.y, z: a.z }
+  }
+  a.hold = m.lift ? a.hold + dt : 0
+  a.lifting = a.hold > 0.23
+  if (m.jump && standing) a.vy = a.id ? 7.25 : 9.42
+  if (a.lifting) {
+    if (!prev) emit('lift', a)
+    a.flying = true
+    a.vy = Math.min(a.vy + 64 * dt, 15.5, (39 - a.y) * 3)
+  } else {
+    a.vy = Math.max(a.flying ? -9 : -20, Math.min(a.flying ? 3.4 : 20, a.vy) - (a.id ? 19 : 21) * dt)
+  }
+  const next = a.y + a.vy * dt
+  if (a.vy > 0 && intersects(a.x, a.z, a.y + 1.005, next + 1.05)) a.vy = 0
+  else if (next <= floor) {
+    a.y = floor
+    a.vy = 0
+    a.flying = false
+  } else a.y = next
+  let x = m.x || 0,
+    z = m.z || 0,
+    L = Math.hypot(x, z)
+  if (L > 1) {
+    x /= L
+    z /= L
+  }
+  if (m.dash && !a.dash) {
+    a.boost = a.id ? 0.19 : 0.145
+    a.dash = a.id ? 1.65 : 2.45
+    a.sx = L ? x / Math.min(L, 1) : a.id ? sin(a.theta) : cos(m.look ?? 0)
+    a.sz = L ? z / Math.min(L, 1) : a.id ? cos(a.theta) : sin(m.look ?? 0)
+    emit('dash', a)
+  }
+  const speed = a.flying ? 18 : m.sprint ? 11.8 : a.id ? 4.5 : 6.35
+  const vx = a.boost ? 25 * a.sx : x * speed,
+    vz = a.boost ? 25 * a.sz : z * speed
+  const dx = a.x,
+    dz = a.z
+  // No substep can skip a wall cell, even during a dash.
+  const parts = Math.max(1, Math.ceil((Math.max(Math.abs(vx), Math.abs(vz)) * dt) / 0.16))
+  for (let i = 0; i < parts; i++) {
+    if (vx) moveAxis(a, a.x + (vx * dt) / parts, a.z)
+    if (vz) moveAxis(a, a.x, a.z + (vz * dt) / parts)
+  }
+  a.vx = (a.x - dx) / dt
+  a.vz = (a.z - dz) / dt
+  if (standing && !a.vy && a.y - ground(a) < 0.51) a.y = ground(a)
+  if (!a.vy) a.walk += Math.hypot(a.vx, a.vz) * dt * 2.85
+  if (!a.arm && !a.wind && L > 0.06) a.theta = Math.atan2(x, z)
+}

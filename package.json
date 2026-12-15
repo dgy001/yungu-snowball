@@ -1,0 +1,20 @@
+{
+  "name": "yungu-snowball",
+  "version": "1.0.0",
+  "description": "云谷学校圣诞雪球大战 · 四院与年级赛",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run check && node test.mjs",
+    "check": "node tools/prepare.mjs && node --test tests/*.test.mjs",
+    "dev": "node tools/dev.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/outfit": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.91.0",
+    "three": "^0.187.0"
+  },
+  "private": true
+}

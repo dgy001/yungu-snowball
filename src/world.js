@@ -1,0 +1,29 @@
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { base, props } from '../.cache/assets.js'
+import { patches } from '../.cache/patches.js'
+import { ops } from './terrain.js'
+import { applyGeometry } from './architecture.js'
+
+async function decode(packed) {
+  const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))
+  return (await new GLTFLoader().parseAsync(await new Response(stream).arrayBuffer(), '')).scene
+}
+export async function loadCampus(scene) {
+  const [campus, ...layers] = await Promise.all(base.map(decode))
+  campus.add(...layers)
+  applyGeometry(campus, ops)
+  const custom = new Map()
+  for (const patch of patches)
+    for (const prop of patch.props ?? []) {
+      if (!custom.has(prop.model)) custom.set(prop.model, await decode(props[prop.model]))
+      const group = custom.get(prop.model).clone(true)
+      group.position.set(...prop.at)
+      group.rotation.y = ((prop.yaw ?? 0) * Math.PI) / 180
+      group.scale.setScalar(prop.scale ?? 1)
+      group.traverse((m) => {
+        if (m.isMesh) m.castShadow = m.receiveShadow = true
+      })
+      scene.add(group)
+    }
+  return { scene: campus }
+}

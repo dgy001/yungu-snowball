@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.glb binary
+*.gz binary
+*.webp binary
+*.jpg binary
+*.png binary
+*.woff2 binary
+src/land.js -diff
+src/paths.js -diff

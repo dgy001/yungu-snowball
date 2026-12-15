@@ -5,7 +5,7 @@ export function lens(r) {
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
     colorSpace: T.SRGBColorSpace,
-    samples: Math.min(devicePixelRatio > 1.3 ? 2 : 4, r.capabilities.maxSamples),
+    samples: Math.min(2, r.capabilities.maxSamples),
   })
   // A quarter-size prefilter retains the warm haloes of the small string lights.
   const glow = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })

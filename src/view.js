@@ -1,3 +1,5 @@
+import { waterRing } from './materials.js'
+import { hoops } from '../map/sports/hoops.js'
 import { feedback } from './feedback.js'
 import { spray, splashes } from './spray.js'
 import { lens } from './lens.js'
@@ -108,16 +110,52 @@ export async function view(sound) {
   }
   function event(type, b, a) {
     if (type === 'touch' && a && a.id === 0) hit = 0.21
-    if (type === 'touch' && b.id === 0) incoming = { time: 0.44, angle: Math.atan2(a.z - b.z, a.x - b.x) }
+    if (type === 'touch' && b.id === 0)
+      incoming = { time: 0.44, angle: Math.atan2(a.z - b.z, a.x - b.x) }
     response.event(type, b, a)
     dust.event(type, b, a)
-    if (type === 'powder') marks.stamp(b)
+    if (type === 'splash') waterRing(b)
+    if (type === 'powder' && !b.rim) marks.stamp(b)
   }
   let zoom = 1,
     hit = 0,
     incoming = null,
     altitude = 0,
     lookDist = 4.9
+  // One projection for both the gold reticle and the manual throw. Auto-aim
+  // continues to select opponents, including those playing on the courts.
+  function rimAt(me, point) {
+    if (me.x < 75 || me.x > 154 || me.z < -84 || me.z > 83 || me.y > 2 || me.y < -1.4) return null
+    const dist = high || lookDist < 1.4 ? 0 : lookDist
+    const lift = 2.04 * Math.min(1, dist / 5)
+    const eye = me.y + (dist ? 1.04 : 0.84) + lift - dist * Math.tan(pitch)
+    const slope = Math.atan(Math.tan(pitch) - lift / (11 + dist))
+    const cp = cos(slope),
+      sp = sin(slope),
+      u = cos(yaw),
+      v = sin(yaw)
+    const tan = Math.tan((cam.fov * Math.PI) / 360)
+    const px = point ? ((point.x - w / 2) * 2 * tan) / h : 0,
+      py = point ? ((h / 2 - point.y) * 2 * tan) / h : 0
+    let best = Infinity,
+      target = null
+    for (const hoop of hoops) {
+      const dx = hoop.x - me.x,
+        dz = hoop.z - me.z,
+        dy = hoop.y - eye
+      const d2 = dx * dx + dz * dz
+      if (d2 < 6.25 || d2 > 225) continue
+      const f = dx * u + dz * v + dist,
+        depth = f * cp + dy * sp
+      if (depth < 0.1) continue
+      const err = Math.hypot((dz * u - dx * v) / depth - px, (dy * cp - f * sp) / depth - py)
+      if (err >= best || err > Math.max(0.068 * tan, 0.38 / depth)) continue
+      if (!clear(me, { x: hoop.x, y: hoop.y - 0.62, z: hoop.z })) continue
+      best = err
+      target = hoop
+    }
+    return target
+  }
   function frame(g, home, dt, pointer, snap = false) {
     if (w !== innerWidth || h !== innerHeight) resize()
     t += dt
@@ -135,7 +173,11 @@ export async function view(sound) {
       const x = hx - d * Math.cos(heading) + offset * Math.sin(heading),
         z = hz - d * Math.sin(heading) - offset * Math.cos(heading)
       cam.position.set(x, sm ? 0.62 : 0.567, z)
-      cam.lookAt(x + Math.cos(heading), cam.position.y + (sm ? -0.025 : 0.035), z + Math.sin(heading))
+      cam.lookAt(
+        x + Math.cos(heading),
+        cam.position.y + (sm ? -0.025 : 0.035),
+        z + Math.sin(heading),
+      )
       hero = {
         ...a,
         x: hx,
@@ -160,11 +202,16 @@ export async function view(sound) {
       cx = a.x
       cz = a.z
       altitude +=
-        (a.y - altitude) * (snap || a.vy || Math.abs(altitude - a.y) > 0.92 ? 1 : 1 - Math.exp(-dt * 15))
+        (a.y - altitude) *
+        (snap || a.vy || Math.abs(altitude - a.y) > 0.92 ? 1 : 1 - Math.exp(-dt * 15))
       if (high) {
         cam.position.set(
           a.x,
-          altitude + 0.84 + 0.005 * Math.sin(a.walk) * Math.min(1, Math.hypot(a.vx, a.vz) / 5),
+          altitude +
+            0.84 +
+            (a.swimming
+              ? 0.015 * sin(t * 3.6) + 0.009 * sin(a.walk * 0.56)
+              : 0.005 * Math.sin(a.walk) * Math.min(1, Math.hypot(a.vx, a.vz) / 5)),
           a.z,
         )
       } else {
@@ -172,7 +219,9 @@ export async function view(sound) {
         for (let k = 0.47; k <= dist; k += 0.19) {
           const x = cx - dx * k,
             z = cz - dz * k
-          if (blocked(x, altitude + 1.04 + 2.04 * Math.min(k / 5, 1) - k * Math.tan(pitch), z, 0.24)) {
+          if (
+            blocked(x, altitude + 1.04 + 2.04 * Math.min(k / 5, 1) - k * Math.tan(pitch), z, 0.24)
+          ) {
             dist = k - 0.22
             break
           }
@@ -222,6 +271,10 @@ export async function view(sound) {
         const angle = Math.atan2(b.vx, b.vz),
           foot = last ? -last.side : 1
         feet[b.id] = { x: b.x, z: b.z, side: foot }
+        if (b.swimming) {
+          waterRing(b, 0.54)
+          continue
+        }
         dummy.position.set(
           b.x + cos(angle) * foot * 0.106,
           b.y + (b.y < -0.09 ? 0.076 : 0.015),
@@ -263,7 +316,9 @@ export async function view(sound) {
           b.lastSeen = { x: b.x, z: b.z }
           const range = Math.hypot(a.x - b.x, a.z - b.z, a.y - b.y)
           const cost =
-            range * 0.23 + (Math.hypot(s.x - w / 2, s.y - h / 2) * 16) / h - (b.left < g.limit ? 1.8 : 0)
+            range * 0.23 +
+            (Math.hypot(s.x - w / 2, s.y - h / 2) * 16) / h -
+            (b.left < g.limit ? 1.8 : 0)
           if (!b.guard && range < 36 && cost < bestAuto) {
             candidate = b
             bestAuto = cost
@@ -303,7 +358,8 @@ export async function view(sound) {
           ctx.stroke()
           continue
         }
-        while (occupied.some((q) => Math.abs(q.x - x) < 52 * s && Math.abs(q.y - y) < 35 * s)) y -= 36 * s
+        while (occupied.some((q) => Math.abs(q.x - x) < 52 * s && Math.abs(q.y - y) < 35 * s))
+          y -= 36 * s
         occupied.push({ x, y })
         ctx.save()
         ctx.translate(Math.round(x), Math.round(y))
@@ -358,7 +414,14 @@ export async function view(sound) {
       ctx.shadowColor = '#143956'
       ctx.shadowBlur = 3
       ctx.lineWidth = 2.3
-      ctx.strokeStyle = focus ? '#ffce36' : 'white'
+      const hoop = rimAt(a, pointer)
+      ctx.strokeStyle = hoop ? (a.basketWait ? '#c8eaf3' : '#ffbe3b') : focus ? '#ffce36' : 'white'
+      if (hoop) {
+        ctx.font = 'bold 13px "PingFang SC",sans-serif'
+        ctx.textAlign = 'center'
+        ctx.fillStyle = ctx.strokeStyle
+        ctx.fillText(a.basketWait ? '冷却 ' + Math.ceil(a.basketWait) + 's' : '投篮', 0, -25)
+      }
       ctx.beginPath()
       ctx.arc(0, 0, focus ? 12 : 8, 0, tau)
       ctx.stroke()
@@ -414,7 +477,11 @@ export async function view(sound) {
 
     if (!home && !campusMap) response.draw(ctx, g, w, h, project, yaw)
     if (!home && (!g.cleanView || campusMap)) radar(ctx, g, yaw, w, h, campusMap)
-    if (snap || t - shadowAt >= (home ? 0.19 : 1 / 29) || shadowPos.distanceToSquared(cam.position) > 6) {
+    if (
+      snap ||
+      t - shadowAt >= (home ? 0.19 : 1 / 29) ||
+      shadowPos.distanceToSquared(cam.position) > 6
+    ) {
       r.shadowMap.needsUpdate = true
       shadowAt = t
       shadowPos.copy(cam.position)
@@ -471,6 +538,8 @@ export async function view(sound) {
     // Use this frame's orientation, including motion since the last draw.
     aimAt(g, point, assist = false) {
       const me = g.me
+      const hoop = !assist && rimAt(me, point)
+      if (hoop) return { ...hoop, hoop }
       const fp = high || lookDist < 1.4,
         dist = fp ? 0 : lookDist
       const u = cos(yaw),

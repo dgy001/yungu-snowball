@@ -496,6 +496,13 @@ export function player(root, id) {
     upper.rotation.y = 0.19 * swing - (a.arm ? sin(a.arm * 9) * 0.32 : 0)
     head.rotation.y = hero ? 0.265 + 0.088 * sin(t * 0.69) : -0.16 * swing
     head.rotation.x = hero ? -0.09 + 0.034 * breath : -0.07 * v
+    const swim = !hero && a.swimming
+    if (swim) {
+      upper.position.y += 0.024 * breath
+      upper.rotation.x += 0.45 * v
+      upper.rotation.y += 0.13 * sin(step * 0.55) * v
+      head.rotation.x -= 0.35 * v
+    }
     for (const { j, thigh, calf, arm, forearm } of limbs) {
       thigh.rotation.x = hero ? j * 0.13 : j * swing * 0.84 - 0.33 * v - 0.62 * air
       thigh.rotation.z = j * (hero ? 0.16 : 0.045)
@@ -516,6 +523,14 @@ export function player(root, id) {
           forearm.rotation.x += f * 1.15
         }
       }
+      if (swim && !a.arm && !a.wind) {
+        const stroke = step * 0.55 + t * 1.4
+        arm.rotation.z = j * (0.64 + 0.59 * cos(stroke))
+        arm.rotation.x = -0.92 - 0.62 * sin(stroke)
+        forearm.rotation.x = -0.39 - 0.28 * cos(stroke)
+        thigh.rotation.x = 0.55 * v + j * 0.31 * swing
+        calf.rotation.x = 0.26 + 0.22 * j * swing
+      }
       if (a.grab) {
         arm.rotation.x = -1.32
         forearm.rotation.x = -0.33
@@ -523,7 +538,7 @@ export function player(root, id) {
     }
     snowball.visible = (a.wind > 0 || a.cool < 0.22) && !a.grab
     shadow.position.set(a.x, ground(a) + (a.y < -0.09 ? 0.082 : 0.034), a.z)
-    shadow.visible = !a.out
+    shadow.visible = !a.out && !swim
     shadow.material.opacity = 0.86 * (1 - air)
     guard.position.set(a.x, a.y + 0.044, a.z)
     guard.visible = !hero && !a.out && !!a.guard

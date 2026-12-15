@@ -1520,46 +1520,6 @@ article .cta {
 .play.cinema main {
   display: none;
 }
-@media (min-width: 760px) and (min-height: 575px) {
-  article:has([data-key='dusk0']) {
-    display: grid;
-    width: min(690px, 92vw);
-    grid-template-columns: 1fr 1fr;
-    column-gap: 24px;
-    align-content: start;
-    padding: 26px 30px 22px;
-  }
-  article:has([data-key='dusk0'])
-    :is(
-      h2,
-      .rule,
-      .cta,
-      section:has([data-key='rule0']),
-      section:has([data-key='zone0']),
-      section:has([data-key='dusk0'])
-    ) {
-    grid-column: 1/-1;
-  }
-  article:has([data-key='dusk0']) section {
-    margin-bottom: 9px;
-  }
-  article:has([data-key='dusk0']) h2 {
-    margin-bottom: 16px;
-  }
-  article:has([data-key='dusk0']) .row {
-    gap: 4px;
-  }
-  article:has([data-key='dusk0']) .row:has([data-key='zone0']) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  article:has([data-key='dusk0']) .row:has([data-key='time0']) button {
-    font-size: 12px;
-  }
-  article:has([data-key='dusk0']) .cta {
-    margin: 6px auto 0;
-    min-width: 44%;
-  }
-}
 @media (max-height: 470px) and (min-aspect-ratio: 98/100) {
   .touch .vitals {
     bottom: 116px;
@@ -1707,11 +1667,191 @@ body {
   background: #071f33e6;
   border-left: 3px solid #73ffde;
   color: #f1faff;
-  font: 600 clamp(10px, 1.2vw, 13px)/1.6 ui-monospace, monospace;
+  font:
+    600 clamp(10px, 1.2vw, 13px) / 1.6 ui-monospace,
+    monospace;
   white-space: pre-line;
   pointer-events: none;
 }
 #coordinates[data-copied]::after {
   content: '  已复制';
   color: #73ffde;
+}
+/* A single atlas per lighting preset keeps venue selection offline. */
+article:has(.venues) {
+  padding: 24px 26px;
+  width: min(520px, 94vw);
+}
+article:has(.venues) h2 {
+  margin: 0 0 17px;
+  font-size: 25px;
+}
+.venues .preview {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  aspect-ratio: 512/258;
+  border-radius: 12px;
+  background-color: #1d3b60;
+  background-image: var(--views);
+  background-size: 400% 800%;
+  box-shadow: inset 0 0 0 1px #0e254424;
+}
+.preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #061b37e6, transparent 45%);
+}
+.preview b,
+.preview span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  font-weight: 650;
+}
+.preview b {
+  top: 12px;
+  left: 14px;
+  padding: 6px 10px;
+  gap: 5px;
+  font-size: 12px;
+  background: #092640d6;
+  border-radius: 7px;
+}
+.preview b svg {
+  color: #ffdb85;
+}
+.preview h3 {
+  position: absolute;
+  bottom: 14px;
+  left: 17px;
+  color: white;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 850;
+}
+.preview span {
+  right: 17px;
+  bottom: 18px;
+  color: #ffefcf;
+  font-size: 13px;
+}
+.venues .row:has([data-key='zone0']) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 11px 0 0;
+}
+.venues .row:has([data-key='zone0']) button {
+  font-size: 13px;
+  min-height: 33px;
+  padding: 5px 0;
+  letter-spacing: 0;
+}
+.venues button:not(.picked):hover {
+  background: #c7dbee;
+}
+.venues button.picked {
+  background: #193b60;
+  color: #fff;
+  border-color: #193b60;
+}
+.matchOptions .row {
+  gap: 4px;
+}
+.matchOptions .row button {
+  font-size: 14px;
+  padding: 7px 3px;
+}
+.matchOptions .row:has([data-key='time0']) button {
+  font-size: 12px;
+}
+.matchOptions section {
+  margin: 0 0 11px;
+  font-size: 14px;
+}
+.matchOptions .rule {
+  margin: -3px 0 15px;
+  font-size: 13px;
+}
+.matchOptions .sensitivity {
+  font-size: 14px;
+  gap: 8px;
+}
+.matchOptions .cta {
+  width: 100%;
+  margin: 8px 0 0;
+}
+@media (min-width: 830px) {
+  article:has(.venues) {
+    width: min(936px, 95vw);
+    display: grid;
+    grid-template-columns: 1.22fr 1fr;
+    align-items: start;
+    gap: 0 28px;
+  }
+  article:has(.venues) h2 {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .venues {
+    min-width: 0;
+    margin: 0;
+  }
+  .matchOptions {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .matchOptions section {
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 520px) {
+  article:has(.venues) {
+    padding: 20px 14px;
+  }
+  .venues .row:has([data-key='zone0']) button {
+    font-size: clamp(10px, 2.94vw, 13px);
+  }
+  .preview h3 {
+    font-size: 21px;
+  }
+  .matchOptions .row button {
+    font-size: 13px;
+  }
+}
+@media (min-width: 830px) and (max-height: 730px) {
+  article:has(.venues) {
+    padding: 15px 23px;
+  }
+  article:has(.venues) h2 {
+    font-size: 20px;
+    margin-bottom: 9px;
+  }
+  article:has(.venues) > .ic {
+    top: 9px;
+  }
+  .venues .row:has([data-key='zone0']) button {
+    min-height: 29px;
+    padding: 4px 0;
+  }
+  .venues .row:has([data-key='zone0']) {
+    margin-top: 7px;
+    gap: 4px;
+  }
+  .matchOptions .row {
+    margin: 4px 0;
+  }
+  .matchOptions .rule {
+    margin: 0 0 5px;
+  }
+  .matchOptions .cta {
+    margin-top: 4px;
+    padding: 9px;
+  }
 }

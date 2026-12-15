@@ -1,0 +1,12 @@
+{
+  "title": "教学街 · 保留原展墙、玻璃与门边通道",
+  "ops": [],
+  "checks": [
+    { "at": [28.5, 0.84, -157.25], "blocked": true },
+    { "at": [44, 0.84, -165.3], "blocked": true },
+    { "at": [-1, 0.84, -165.25], "blocked": false },
+    { "at": [56, 0.84, -174], "blocked": false },
+    { "at": [28.5, 0.84, -157], "blocked": false },
+    { "at": [44, 0.84, -165], "blocked": false }
+  ]
+}

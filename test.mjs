@@ -81,7 +81,10 @@ for (const [x, z] of [
     walk.tick({ x: (x - a.x) / d, z: (z - a.z) / d })
     maxHeight = Math.max(maxHeight, a.y)
   }
-  assert(Math.hypot(x - walk.me.x, z - walk.me.z) < 0.2, JSON.stringify([x, z, walk.me.x, walk.me.z]))
+  assert(
+    Math.hypot(x - walk.me.x, z - walk.me.z) < 0.2,
+    JSON.stringify([x, z, walk.me.x, walk.me.z]),
+  )
 }
 assert(maxHeight < 1.2)
 console.log('Track to inner court by foot', walk.t.toFixed(2), 's')
@@ -129,7 +132,7 @@ for (let k = 0; k < 120; k++) high.tick()
 assert.equal(high.teams[0].score, 0)
 for (let k = 0; k < 120; k++) high.tick({ lift: true })
 assert(high.me.y < 5, 'ceiling collision')
-const rotating = new Game({ rule: 1, seed: 31, time: 720 })
+const rotating = new Game({ rule: 1, seed: 31, time: 45 * zones.length })
 const visited = new Set()
 while (!rotating.done) {
   rotating.tick()
@@ -204,7 +207,11 @@ for (const zone of [0, 1, 2])
               ),
             )
         } else assert(sum(g.teams, 'score') <= time)
-        assert(g.standings().every((t) => t.rank === 1 + g.teams.filter((b) => b.score > t.score).length))
+        assert(
+          g
+            .standings()
+            .every((t) => t.rank === 1 + g.teams.filter((b) => b.score > t.score).length),
+        )
         if (level === 1)
           scores.push([
             zones[zone].name,
@@ -308,49 +315,85 @@ for (const { id, pts } of stairways) {
   }
   console.log('Walked and ran up and down', id)
 }
+// The old shortcuts at z=-81 and x=135 crossed a full-height glass panel
+// and an exterior window. Keep the same destinations via the surveyed doors.
+// Preserve all route endpoints and go around the west return wall.
+const throughGallery = [
+  [58, -75],
+  [66.5, -81],
+  [66.5, -82.1],
+  [70, -82.1],
+]
+const intoDining = [
+  [70, -85.235],
+  [78, -85.235],
+  [78, -81],
+]
 for (const p of [
   [
     [26.5, -72],
     [26.5, -89],
     [51, -89],
     [51, -81],
+    ...throughGallery.slice(0, 3),
+    [69.5, -82.1],
     [69.5, -81],
     [69.5, -96],
     [66.75, -96],
   ],
   [
     [47, -81],
-    [75, -81],
+    ...throughGallery,
+    ...intoDining,
     [82, -81],
     [82, -82.1],
     [128, -82.1],
     [128, -82],
+    [115, -82],
+    [115, -99],
+    [136, -99],
+    [138, -84],
     [140, -82],
   ],
   [
     [28.5, -140],
+    [24, -142],
+    [2, -148],
+    [1, -156],
+    [-1, -156],
+    [-1, -183],
+    [17, -183],
+    [18, -183],
+    [28, -181],
     [28.5, -180],
     [26, -186],
   ],
   [
     [44, -140],
+    [50, -150],
+    [55, -151],
+    [55, -164],
+    [56, -164],
+    [56, -186],
+    [48, -182],
     [44, -178],
   ],
-  [
-    [36, -26],
-    [57, -26],
-    [57, -81],
-    [82, -81],
-  ],
+  [[36, -26], [57, -26], [57, -81], ...throughGallery, ...intoDining, [82, -81]],
   [
     [-4.5, -144],
+    [-1, -149],
+    [-1, -157],
     [-4.5, -158.25],
   ],
   [
     [69, -81],
+    [70, -81],
+    ...intoDining,
     [82, -81],
     [82, -82.1],
     [107.5, -82.1],
+    [106.6, -97],
+    [106.6, -99],
     [107.5, -107],
   ],
 ]) {
@@ -410,15 +453,20 @@ for (const [u, v] of [
 }
 console.log('Ten ground navigation routes passed')
 // Each classroom joins an indoor gallery to a real terrace on the same level.
-// Alternate corridor windows have low sills for a second way in.
+// Both doors, the central sliding pane and the original terrace are usable.
 for (let row = 0; row < 3; row++)
   for (let i = 0; i < 6; i++) {
     const x = 4.68 + 0.105 * (row === 1) + i * 8.4,
       y = row === 2 ? 10.1 : 5.8,
       z = [-159.38, -213.98, -153.98][row] + 0.016 * i
     const p = (a, b) => [x + a, z + b, y]
-    const passages = [[p(-2.86, 1.8), p(-2.86, -0.805), p(0, -0.805), p(0, -10.48)]]
-    if (i % 2 === 0) passages.push([p(0.79, 1.8), p(0.79, -0.84), p(0, -2), p(0, -10.48)])
+    const passages = [-3.2, 3.2].map((dx) => [
+      p(dx, 1.8),
+      p(dx, -0.805),
+      p(0, -0.805),
+      p(0, -10.48),
+    ])
+    passages.push([p(0.5, 1.8), p(0.5, -0.84), p(0, -2), p(0, -10.48)])
     for (const route of passages)
       for (const sprint of [true, false]) {
         walkRoute(route, sprint)
@@ -428,11 +476,15 @@ for (let row = 0; row < 3; row++)
     assert(!blocked(x + 0.79, y + 1.5, z), 'sliding window blocked')
     assert(!blocked(x, y + 0.73, z - 8.6), 'terrace door blocked')
   }
-console.log('18 classrooms, 9 low sills, 108 walk/run checks including return journeys')
+console.log('18 classrooms, 12 original sills, 216 walk/run checks including return journeys')
 import { classrooms } from './src/classrooms.js'
 for (const r of classrooms) {
   const a = { x: r.x, z: r.z - 10.48, y: r.y }
-  const b = { x: r.row === 0 ? zones[15].x : 21.48, z: r.row === 0 ? zones[15].z : r.z + 2.24, y: r.y }
+  const b = {
+    x: r.row === 0 ? zones[15].x : 21.48,
+    z: r.row === 0 ? zones[15].z : r.z + 2.24,
+    y: r.y,
+  }
   for (const [u, v] of [
     [a, b],
     [b, a],

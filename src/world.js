@@ -1,3 +1,4 @@
+import { residence, openedDoors } from '../map/residence/model.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { base, props } from '../.cache/assets.js'
 import { patches } from '../.cache/patches.js'
@@ -11,7 +12,9 @@ async function decode(packed) {
 export async function loadCampus(scene) {
   const [campus, ...layers] = await Promise.all(base.map(decode))
   campus.add(...layers)
+  await residence(campus)
   applyGeometry(campus, ops)
+  await openedDoors(campus)
   const custom = new Map()
   for (const patch of patches)
     for (const prop of patch.props ?? []) {

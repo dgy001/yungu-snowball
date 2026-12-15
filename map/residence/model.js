@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { infill } from '../teaching/infill.js'
+import fabric from '../teaching/fabric.bin'
 import diningEntrances from '../dining/entrances.bin'
 import { shifted } from '../sports/superseded.js'
 import lower from '../teaching/lower.bin'
@@ -48,6 +50,7 @@ function retire(mesh, lists) {
 export async function residence(root) {
   const original = [
     ...shifted,
+    ...infill,
     ...auditorium,
     ...Object.entries(replaced).map(([name, [size, mask]]) => [name, size, mask]),
   ]
@@ -77,6 +80,7 @@ export async function residence(root) {
       entry,
       finishes,
       diningEntrances,
+      fabric,
     ].map((bytes) => unpack(root, bytes)),
   )
 }

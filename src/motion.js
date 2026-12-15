@@ -1,3 +1,5 @@
+import { sillAt } from '../map/teaching/openings.js'
+import { insideJambs } from '../map/residence/jambs.js'
 import { diningContact } from '../map/dining/thresholds.js'
 import { courtAt, inPool, waterY } from '../map/sports/levels.js'
 import { aperture, overCellar } from '../map/teaching/sublevel.js'
@@ -40,7 +42,7 @@ export function intersects(x, z, y0, y1) {
   const col = stack(x, z)
   for (let i = 0; i < col.length; i += 2) {
     if (col[i] > y1) break
-    if (col[i + 1] > y0) return true
+    if (col[i + 1] > y0) return !insideJambs(x, z, y0, y1) || hasPatch(x, z)
   }
   return false
 }
@@ -101,7 +103,8 @@ export function canStand(x, z, y, stepHeight = 0.5) {
   return true
 }
 export function moveAxis(a, x, z) {
-  const up = a.swimming ? 0.76 : a.vy < -1 ? 0.16 : 0.505
+  const vault = !a.vy && !a.flying && a.z !== z && sillAt(x, z, a.y)
+  const up = a.swimming ? 0.76 : a.vy < -1 ? 0.16 : vault ? 1.01 : 0.505
   if (!canStand(x, z, a.y, up)) return
   const y = surface(x, z, a.y + up - 0.04)
   // Neighbouring treads can reach the shins. Test headroom above the new
@@ -178,7 +181,11 @@ export function physics(a, m, dt, emit) {
   }
   a.vx = (a.x - dx) / dt
   a.vz = (a.z - dz) / dt
-  if (standing && !a.vy && a.y - ground(a) < 0.51) a.y = ground(a)
+  if (standing && !a.vy) {
+    const landing = ground(a)
+    const drop = a.y - landing
+    if (drop < 0.51 || (drop < 1.04 && sillAt(a.x, a.z, landing))) a.y = landing
+  }
   a.swimming = submerged(a)
   if (!wet && a.swimming) emit('splash', a)
   if (a.swimming && a.vy < 0) a.vy = Math.max(-2.7, a.vy)

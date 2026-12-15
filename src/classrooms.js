@@ -11,7 +11,7 @@ export const classrooms = rows.flatMap((row, j) =>
     x: row.x + i * 8.4,
     y: row.y,
     z: row.z + 0.016 * i,
-    low: i % 2 === 0,
+    sill: j < 2,
   })),
 )
 export function wing(p) {
@@ -34,16 +34,18 @@ export function schoolRoutes(passable) {
     for (const r of classrooms)
       if (r.row === row) {
         const add = (u, v) => points.push({ x: r.x + u, z: r.z + v, y: r.y })
-        add(-2.86, 2.24)
-        add(-2.86, -0.805)
+        for (const side of [-3.2, 3.2]) {
+          add(side, 2.24)
+          add(side, -0.805)
+        }
         add(0, -0.805)
         add(0, -4.3)
         add(0, -7.72)
         add(0, -10.48)
         add(0, 2.24)
-        if (r.low) {
-          add(0.79, 1.71)
-          add(0.79, -0.8)
+        if (!r.sill) {
+          add(0.5, 1.71)
+          add(0.5, -0.8)
         }
       }
     const edges = points.map(() => [])

@@ -1,4 +1,6 @@
 import { sportsFloor } from '../map/sports/levels.js'
+import { formerWalls } from '../map/teaching/openings.js'
+import { fabric } from '../map/teaching/fabric.js'
 import { service } from '../map/teaching/fixtures.js'
 import { lower } from '../map/teaching/lower.js'
 import { tiers } from '../map/teaching/auditorium.js'
@@ -10,8 +12,14 @@ import { edits, pointOf } from './patch.js'
 export const ops = patches.flatMap((p) => p.ops)
 // Carve the original first and add new geometry afterwards. This matches rendering order.
 const updated = loadResidence()
+for (const [key, span] of edits(formerWalls, survey)) updated.set(key, span)
 // Furniture, benches and court markings can sit beneath the existing roof.
-for (const patch of [loadResidence(service), loadResidence(additions), loadResidence(tiers, -6)])
+for (const patch of [
+  loadResidence(fabric),
+  loadResidence(service),
+  loadResidence(additions),
+  loadResidence(tiers, -6),
+])
   for (const [key, extra] of patch) {
     const [x, z] = pointOf(key)
     const source = updated.get(key) ?? survey(x, z)
@@ -74,8 +82,20 @@ sportsFloor((x, z, top, prop) => {
   updated.set(key, merged)
   subfloor.delete(key)
 })
+// A sliding pane stays solid on its parallel track, in front of the fixed pane.
+const movedGlass = ops
+  .filter((o) => o.type === 'slide')
+  .map(({ min, max, offset }) => {
+    const z = (min[2] + max[2]) / 2 + 0.068
+    return {
+      type: 'collider',
+      min: [min[0] + offset, min[1], z - 0.013],
+      max: [max[0] + offset, max[1], z + 0.013],
+    }
+  })
+const isOpening = (o) => o.type === 'cut' || o.type === 'slide'
 export const changed = edits(
-  [...ops.filter((o) => o.type === 'cut'), ...ops.filter((o) => o.type !== 'cut')],
+  [...ops.filter(isOpening), ...movedGlass, ...ops.filter((o) => !isOpening(o))],
   (x, z) => subfloor.get(cellKey(x, z)) ?? updated.get(cellKey(x, z)) ?? survey(x, z),
 )
 // Rounding corrections for baked geometry must never override authored edits.

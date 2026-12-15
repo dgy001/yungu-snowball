@@ -1,3 +1,4 @@
+import { classrooms } from '../src/classrooms.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { patches } from '../.cache/patches.js'
@@ -387,4 +388,114 @@ test('fast snowballs burst on thin dining glass at different starting distances 
         if (glass) assert.ok(Math.abs(b.x - 75.84) < 0.25, JSON.stringify([b.x, dir, z, i]))
       }
     }
+})
+
+test('both ends of the residence retain three narrow passages per side on six floors', () => {
+  for (const y of residenceHeights.slice(1)) {
+    for (const [x, z, u, v] of [
+      [157.45, 24.26, 0.883, -0.469],
+      [157.567, 21.774, 0.883, -0.469],
+      [158.17, 24.51, 0.349, 0.937],
+      [223.929, 58.127, 0.141, 0.99],
+      [225.865, 56.558, 0.141, 0.99],
+      [223.32, 57.68, 0.963, -0.268],
+    ]) {
+      roundTrip([-0.56, 0.56].map((d) => ({ x: x + d * v, y, z: z - d * u })))
+      assert.equal(blocked(x, y + 0.84, z), false)
+    }
+    for (const [x, z] of [
+      [157.567, 21.774],
+      [225.865, 56.558],
+      [223.27, 56.25],
+    ]) {
+      const start = { ...landmark('宿舍客厅'), y }
+      const path = trail(start, { x, y, z })
+      assert.ok(path?.length)
+      roundTrip([start, ...path])
+    }
+  }
+})
+
+test('the original teaching street walls block sight and the routes use the real side passages', () => {
+  for (const [x, z] of [
+    [-4.5, -148.4],
+    [-4.5, -156.4],
+    [28.5, -151.42],
+    [28.5, -157.25],
+    [28.5, -165.33],
+    [28.5, -173.93],
+    [44, -151.4],
+    [44, -157.25],
+    [45, -165.3],
+    [45, -173.9],
+    [41, -95.8],
+  ]) {
+    assert.equal(blocked(x, 0.84, z), true)
+    assert.equal(canStand(x, z, 0), false)
+    assert.equal(clear({ x, y: 0, z: z - 0.65 }, { x, y: 0, z: z + 0.65 }), false)
+  }
+  for (const [start, end] of [
+    [
+      [-4.5, -144],
+      [-4.5, -158.25],
+    ],
+    [
+      [28.5, -140],
+      [28.5, -180],
+    ],
+    [
+      [44, -140],
+      [44, -178],
+    ],
+    [
+      [51, -81],
+      [66.5, -81],
+    ],
+  ]) {
+    const a = atFloor(start),
+      b = atFloor(end)
+    const path = trail(a, b)
+    assert.ok(path?.length > 1)
+    roundTrip([a, ...path])
+  }
+})
+
+test('thrown snowballs hit the fixed glass and sills, but cross the open panes and doors', () => {
+  const g = new Game({ seed: 330, zone: zones.indexOf(landmark('弹簧教室')) })
+  g.p = [g.me]
+  function check(x, y, z, solid) {
+    assert.equal(blocked(x, y, z, 0.025), solid, [x, y, z].join())
+    for (const dir of [-1, 1])
+      for (const distance of [0.65, 1.01]) {
+        const b = {
+          x,
+          y,
+          z: z - dir * distance,
+          vx: 0,
+          vy: 0,
+          vz: dir * 34,
+          owner: g.me,
+          age: 0,
+          live: true,
+          ttl: 1,
+        }
+        g.balls = [b]
+        for (let frame = 0; frame < 3; frame++) g.tick()
+        assert.equal(g.balls.length, solid ? 0 : 1, [x, y, z, dir, distance].join())
+      }
+  }
+  const gallery = patches.find((p) => p.file.endsWith('/shared-terraces.json'))
+  assert.equal(gallery.ops.filter((o) => o.type === 'slide').length, 20)
+  for (const {
+    at: [x, h, z],
+  } of gallery.checks) {
+    for (const u of [-0.92, 0, 0.92]) check(x + u, h + 0.31, z, u !== 0)
+  }
+  check(3.12, 10.5, -216.486, true)
+  for (const { x, y, z, row } of classrooms) {
+    for (const d of [-3.2, 0.5, 3.2, 1.53, 2.44])
+      check(x + d, y + 1.42, z, d === 1.53 || d === 2.44)
+    for (const d of [0, 1.8, -1.8]) check(x + d, y + 0.83, z - 8.6, d !== 0)
+    check(x + 0.5, y + 0.45, z, row !== 2)
+  }
 })

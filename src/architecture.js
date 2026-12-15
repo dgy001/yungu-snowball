@@ -45,7 +45,10 @@ export function carve(geometry, op) {
     let hit = true
     for (let k = 0; k < 3; k++) {
       const a = i * 3 + k
-      if (Math.min(p[a], p[a + 3], p[a + 6]) >= max[k] || Math.max(p[a], p[a + 3], p[a + 6]) <= min[k]) {
+      if (
+        Math.min(p[a], p[a + 3], p[a + 6]) >= max[k] ||
+        Math.max(p[a], p[a + 3], p[a + 6]) <= min[k]
+      ) {
         hit = false
         break
       }
@@ -103,7 +106,56 @@ export function piece({ min, max, color, finish = 'paint' }) {
   m.name = finish === 'glass' ? 'GlassPatch' : 'CampusPatch'
   return m
 }
+// Only a complete pane may slide. A trim piece or a neighbouring pane can
+// overlap the selection box, so no intersection-based clipping is used.
+function slidePane(root, { min, max, offset }, edited) {
+  const bounds = new T.Box3(new T.Vector3(...min), new T.Vector3(...max))
+  let match
+  root.traverse((m) => {
+    if (!m.isMesh || !m.name.startsWith('Glass')) return
+    const g = m.geometry
+    if (!g.boundingBox) g.computeBoundingBox()
+    if (!bounds.intersectsBox(g.boundingBox.clone().translate(m.position))) return
+    const v = g.attributes.position.array
+    const faces = []
+    for (let j = 0; j < v.length; j += 9) {
+      let inside = true
+      for (let i = j; i < j + 9; i += 3) {
+        const x = v[i],
+          y = v[i + 1] + m.position.y,
+          z = v[i + 2]
+        if (x < min[0] || x > max[0] || y < min[1] || y > max[1] || z < min[2] || z > max[2]) {
+          inside = false
+          break
+        }
+      }
+      if (inside) faces.push(j)
+    }
+    if (!faces.length) return
+    if (match || faces.length !== 12 || g.index) throw Error('Ambiguous sliding pane at ' + min)
+    match = { m, faces }
+  })
+  if (!match) throw Error('Missing sliding pane at ' + min)
+  const { m, faces } = match
+  // Leave any other storeys sharing this geometry untouched.
+  if (!edited.has(m)) {
+    m.geometry = m.geometry.clone()
+    edited.add(m)
+  }
+  const g = m.geometry
+  const position = g.attributes.position
+  for (const start of faces)
+    for (let i = start; i < start + 9; i += 3) {
+      position.array[i] += offset
+      position.array[i + 2] += 0.068
+    }
+  position.needsUpdate = true
+  g.computeBoundingBox()
+  g.computeBoundingSphere()
+}
 export function applyGeometry(root, ops) {
+  const edited = new Set()
+  for (const op of ops) if (op.type === 'slide') slidePane(root, op, edited)
   const cuts = ops.filter((o) => o.type === 'cut'),
     empty = []
   if (cuts.length)

@@ -521,7 +521,16 @@ const buildingShader = `
    vec2 dormUV=(wp.xz-vec2(154.,14.))/vec2(76.,52.);
    vec3 shade=texture2D(hallMap,vec2(dormUV.x,1.-dormUV.y)).rgb;
    float touch=mix(1.,wp.y<4.8?shade.g:shade.b,1.-smoothstep(.06,.65,abs(rel)));
-   float soft=clamp(.18+.94*finish.z,0.,1.);
+   // The flat walls have separate vertices on either side of each triangle
+   // seam. Use the storey and the contact atlas for a continuous light field.
+   float visibility=finish.z;
+   if(matteWall && wa.y<.12){
+     float footing=1.-smoothstep(.0,.31,abs(rel));
+     float cornice=smoothstep(2.34,2.83,rel);
+     visibility=.76-.15*footing-.065*cornice;
+     touch=mix(1.,touch,.38);
+   }
+   float soft=clamp(.18+.94*visibility,0.,1.);
    float edge=1.-smoothstep(.012,.30,abs(rel));
    if(matteWall && wa.y<.12)base*=.97-.16*edge;
    if(timber&&rel<.07&&ns.y>.8){
@@ -553,7 +562,7 @@ const buildingShader = `
    vec3 cool=vec3(.59,.795,1.)*(.18+window*.46+.13)*(1.-dusk*.72);
    totalEmissiveRadiance=base*(warm+cool)*soft*touch*roof;
    base*=touch*(1.-roof*.19);
-   access=.23+.77*finish.z;
+   access=.23+.77*visibility;
  }
  if(matteWall && wa.y<.45 && roof>.13){
    nDelta*=.08;
@@ -694,6 +703,17 @@ export function finishes(maps) {
    float rim=exposed*smoothstep(-.06,.32,ref.y);
    diffuseColor.rgb=mix(tint,sky,rim*.69);
    diffuseColor.a=.092+.285*edge+exposed*(.073+.17*edge);
+   // A broken band of frosted film stays on the glass as it slides.
+   // Fade at distance to keep the narrow dashes from shimmering.
+   if(wp.x<136. && wp.z< -33. && abs(n.z)>.92 && wp.y>5.8 && wp.y<12.){
+     float bandY=wp.y-(wp.y<10.?5.8:10.1)-1.115;
+     float aa=max(fwidth(wp.y),.001);
+     float line=1.-smoothstep(.014,.014+aa,abs(bandY));
+     float dash=1.-smoothstep(.30,.39,abs(fract(wp.x*7.)-.5));
+     float etch=line*dash*(1.-smoothstep(.009,.04,aa));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.88),etch);
+     diffuseColor.a=mix(diffuseColor.a,.73,etch);
+   }
   `,
     )
   }

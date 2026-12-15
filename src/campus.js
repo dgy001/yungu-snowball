@@ -29,7 +29,7 @@ export const zones = [
     rx: 4,
     rz: 5,
     level: 0,
-    start: [-4.5, -156.3, -Math.PI / 2, 0.12],
+    start: [-4.5, -157.28, -Math.PI / 2, 0.12],
   },
   {
     name: '中庭东南梯',

@@ -255,7 +255,7 @@ export function radar(ctx, g, yaw, w, h, large) {
     if (!large)
       for (const r of classrooms) {
         if (r.y !== levels[floor]) continue
-        for (const [dx, dz] of [[-2.86, 0], [0, -8.6], ...(r.low ? [[0.79, 0]] : [])]) {
+        for (const [dx, dz] of [[-3.2, 0], [3.2, 0], [0, -8.6], ...(!r.sill ? [[0.5, 0]] : [])]) {
           ctx.fillStyle = '#79ffdf'
           ctx.fillRect((r.x + dx + 50 - 0.51) * s, (r.z + dz + 250) * s - 1.25, s * 1.02, 2.5)
         }

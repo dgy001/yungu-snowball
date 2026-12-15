@@ -21,10 +21,14 @@ export function validate(p, file) {
   only(p, ['title', 'ops', 'props', 'checks'])
   for (const op of p.ops) {
     const { type, min, max, color, solid } = op
-    check(['cut', 'box', 'collider'].includes(type), fail('expected cut, box or collider'))
+    check(['cut', 'slide', 'box', 'collider'].includes(type), fail('expected cut, box or collider'))
     only(
       op,
-      type === 'box' ? ['type', 'min', 'max', 'color', 'solid', 'finish'] : ['type', 'min', 'max'],
+      type === 'box'
+        ? ['type', 'min', 'max', 'color', 'solid', 'finish']
+        : type === 'slide'
+          ? ['type', 'min', 'max', 'offset']
+          : ['type', 'min', 'max'],
     )
     check(
       vector(min) &&
@@ -32,6 +36,15 @@ export function validate(p, file) {
         min.every((x, i) => x < max[i] && x >= [-50, -6, -250][i] && max[i] <= [249, 31.75, 89][i]),
       fail('invalid or reversed corners ' + JSON.stringify(op)),
     )
+    if (type === 'slide')
+      check(
+        Number.isFinite(op.offset) &&
+          op.offset !== 0 &&
+          min[0] + op.offset >= -50 &&
+          max[0] + op.offset <= 249 &&
+          max[2] + 0.068 <= 89,
+        fail('expected horizontal slide distance'),
+      )
     if (type === 'box') {
       check(/^#[0-9a-f]{6}$/i.test(color), fail('color must be #rrggbb'))
       check(solid === undefined || typeof solid === 'boolean', fail('solid must be true or false'))
@@ -57,7 +70,10 @@ export function validate(p, file) {
   check(Array.isArray(p.checks ?? []), fail('checks must be a list'))
   for (const test of p.checks || []) {
     only(test, ['at', 'blocked'])
-    check(vector(test.at) && typeof test.blocked === 'boolean', fail('check requires at and blocked'))
+    check(
+      vector(test.at) && typeof test.blocked === 'boolean',
+      fail('check requires at and blocked'),
+    )
   }
 }
 // Update only touched 25 cm columns. The original compressed survey stays read-only.
@@ -67,7 +83,7 @@ export function edits(ops, read) {
     if (o.solid === false) continue
     const [x, y, z] = o.min,
       [X, Y, Z] = o.max
-    const cut = o.type === 'cut'
+    const cut = o.type === 'cut' || o.type === 'slide'
     const low = cut ? Math.floor(y * 8) + 1 : Math.round(y * 8)
     const high = cut ? Math.ceil(Y * 8) - 1 : Math.round(Y * 8)
     if (low > high) continue

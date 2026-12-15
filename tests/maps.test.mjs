@@ -1,9 +1,10 @@
+import { Group } from 'three'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { patches } from '../.cache/patches.js'
 import { blocked } from '../src/game.js'
 import { edits, validate, levelPixel } from '../src/patch.js'
-import { piece, carve } from '../src/architecture.js'
+import { piece, carve, applyGeometry } from '../src/architecture.js'
 const box = { type: 'box', min: [-1, 0, -0.1], max: [1, 2, 0.1], color: '#ab6752' }
 const door = { type: 'cut', min: [-0.5, 0.05, -0.2], max: [0.5, 1.6, 0.2] }
 test('carve keeps the side panels and lintel with vertex attributes', () => {
@@ -50,4 +51,41 @@ test('a shared view restores only finite game coordinates and orientation', () =
   })
   for (const hash of ['#at=0,0,0,0', 'file:///a', '#at=0,0,NaN,0,0', '#at=0,512,0,0,0'])
     assert.equal(parseSpot(hash), null)
+})
+
+test('a sliding panel keeps the fixed glazing, wall, frame and shared storey geometry intact', () => {
+  const op = { type: 'slide', min: [-0.51, 0.04, -0.19], max: [0.51, 2.11, 0.19], offset: 1.1 }
+  validate({ title: 'terrace', ops: [op] }, 'test')
+  assert.throws(() => validate({ title: 'bad', ops: [{ ...op, offset: 0 }] }, 'test'))
+  const panel = piece({
+    ...box,
+    finish: 'glass',
+    min: [-0.5, 0.05, -0.012],
+    max: [0.5, 2.1, 0.012],
+  })
+  const fixed = piece({
+    ...box,
+    finish: 'glass',
+    min: [0.55, 0.05, -0.012],
+    max: [1.55, 2.1, 0.012],
+  })
+  const frame = piece(box),
+    upper = panel.clone(),
+    original = panel.geometry
+  const base = original.attributes.position.array.slice()
+  upper.position.y = 4.3
+  const root = new Group()
+  root.add(panel, fixed, frame, upper)
+  const stationary = [fixed, frame, upper].map((m) => m.geometry.attributes.position.array.slice())
+  applyGeometry(root, [op])
+  const moved = panel.geometry.attributes.position.array
+  assert.equal(moved.length, base.length)
+  for (let j = 0; j < base.length; j += 3) {
+    assert.ok(Math.abs(moved[j] - base[j] - 1.1) < 0.00001)
+    assert.equal(moved[j + 1], base[j + 1])
+    assert.ok(Math.abs(moved[j + 2] - base[j + 2] - 0.068) < 0.00001)
+  }
+  for (const [j, m] of [fixed, frame, upper].entries())
+    assert.deepEqual(m.geometry.attributes.position.array, stationary[j])
+  assert.throws(() => applyGeometry(root, [op]), /Missing sliding pane/)
 })

@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { lights } from '../map/teaching/lights.js'
-import { patches } from '../.cache/patches.js'
 import labels from '../map/residence/labels.bin'
 import url from '../map/residence/labels.webp'
 
@@ -34,64 +33,6 @@ export function labelsAndLighting(scene, kit) {
   }
   overhead.finish()
   scene.add(lower)
-  const rail = new T.Group(),
-    metal = kit(rail)
-  // Retain the head rail, jamb and recessed sill at the open sliding panels.
-  for (const patch of patches)
-    if (patch.file.endsWith('/shared-terraces.json')) {
-      for (const { min, max } of patch.ops) {
-        const [x, y, z] = min,
-          [X, Y, Z] = max
-        metal.origin((x + X) / 2, y, (z + Z) / 2)
-        for (const side of [-1, 1]) {
-          metal.part(
-            metal.unit,
-            '#334954',
-            side * (X - x) * 0.5,
-            (Y - y) * 0.5,
-            0,
-            0.047,
-            Y - y,
-            0.097,
-            0,
-            0,
-            0,
-            metal.satin,
-          )
-        }
-        metal.part(
-          metal.unit,
-          '#2b404e',
-          0,
-          Y - y - 0.006,
-          0,
-          X - x + 0.05,
-          0.081,
-          0.117,
-          0,
-          0,
-          0,
-          metal.satin,
-        )
-        metal.part(metal.unit, '#829299', 0, 0.015, 0, X - x, 0.028, 0.102, 0, 0, 0, metal.satin)
-        metal.part(
-          metal.unit,
-          '#374a52',
-          0.5 * (X - x) - 0.048,
-          1.03,
-          0,
-          0.038,
-          0.39,
-          0.125,
-          0,
-          0,
-          0,
-          metal.satin,
-        )
-      }
-    }
-  metal.finish()
-  scene.add(rail)
   const room = new T.Group()
   scene.add(room)
   const { origin, part, tube, finish, lit, satin } = kit(room)
@@ -145,7 +86,6 @@ export function labelsAndLighting(scene, kit) {
     ),
   )
   return (p) => {
-    rail.visible = p.y > -1 && p.y < 21 && p.z < 3
     lower.visible = p.y < 0.65
     signs.visible = p.y < 6
     room.visible = p.x > 20 && p.x < 68 && p.z > -123 && p.z < -97 && p.y < 5.6

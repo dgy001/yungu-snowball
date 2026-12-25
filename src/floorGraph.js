@@ -5,7 +5,7 @@ export function floorGraph(stand, surface, left, north, width, height, treadLimi
   const parent = new Int32Array(count),
     queue = new Int32Array(count)
   const at = (x, z) => Math.round((x - left) * 4) + Math.round((z - north) * 4) * width
-  const here = (x, z) => surface(x, z, treadLimit(x))
+  const here = (x, z) => surface(x, z, treadLimit(x,z))
   const steps = [1, -1, width, -width]
   // Evaluate a cell once. A short trip should not require a survey of an entire storey.
   const levels = new Int16Array(count)
@@ -21,7 +21,7 @@ export function floorGraph(stand, surface, left, north, width, height, treadLimi
       z = north + Math.floor(k / width) * 0.25,
       y = here(x, z)
     levels[k] =
-      y > treadLimit(x) - depth && stand(x, z, y, 0.35) ? 128 + Math.round((y - 0.018) * 8) : -1
+      y > treadLimit(x,z) - depth && stand(x, z, y, 0.35) ? 128 + Math.round((y - 0.018) * 8) : -1
     return levels[k] > 0
   }
   function line(a, b) {
@@ -31,7 +31,7 @@ export function floorGraph(stand, surface, left, north, width, height, treadLimi
       const x = a.x + ((b.x - a.x) * i) / n,
         z = a.z + ((b.z - a.z) * i) / n
       const y = here(x, z)
-      if (y < treadLimit(x) - depth || Math.abs(prev - y) > 0.38 || !stand(x, z, y, 0.35)) return false
+      if (y < treadLimit(x,z) - depth || Math.abs(prev - y) > 0.38 || !stand(x, z, y, 0.35)) return false
       prev = y
     }
     return Math.abs(b.y - prev) < 0.42

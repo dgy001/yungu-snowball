@@ -1,3 +1,7 @@
+import { locationName } from '../map/grounds/location.js'
+import { stack } from '../src/terrain.js'
+import { levelPixel } from '../src/patch.js'
+import {walk,travel} from './walk.mjs'
 import { classrooms } from '../src/classrooms.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -13,29 +17,6 @@ import { descents } from '../map/teaching/sublevel.js'
 import { parseSpot, spot } from '../src/inspect.js'
 
 const landmark = (name) => zones.find((p) => p.name === name)
-function walk(pts, sprint) {
-  const [a] = pts
-  const p = { x: a.x, z: a.z, y: surface(a.x, a.z, a.y + 0.24), hold: 0, walk: 0, vy: 0 }
-  assert.ok(Math.abs(p.y - a.y) < 0.23, 'start ' + JSON.stringify(a))
-  const step = (sprint ? 11.8 : 6.35) / 60
-  for (const q of pts.slice(1)) {
-    const limit = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / step) + 85
-    for (let t = 0; t < limit; t++) {
-      const dx = q.x - p.x,
-        dz = q.z - p.z,
-        d = Math.hypot(dx, dz)
-      if (d < 0.038) break
-      const scale = Math.max(d, step)
-      physics(p, { x: dx / scale, z: dz / scale, sprint }, 1 / 60, () => {})
-      assert.ok(p.y > -6.3, 'fell through a floor')
-    }
-    assert.ok(
-      Math.hypot(q.x - p.x, q.z - p.z) < 0.045,
-      'blocked at ' + [p.x, p.y, p.z] + ' toward ' + [q.x, q.y, q.z],
-    )
-  }
-  assert.ok(Math.abs(p.y - pts.at(-1).y) < 0.24, 'elevation ' + p.y + ' at ' + [p.x, p.z])
-}
 function roundTrip(pts) {
   for (const sprint of [false, true]) {
     walk(pts, sprint)
@@ -267,7 +248,7 @@ test('dining entrances work in both directions with the display, frames and tabl
       [70, -82.1],
     ].map(atFloor),
   )
-  for (const z of [-90.485, -85.235]) {
+  for (const z of [-90.485, -87.86, -85.235]) {
     for (const offset of [-0.25, 0, 0.25]) {
       const passage = [
         [73, z + offset],
@@ -277,11 +258,12 @@ test('dining entrances work in both directions with the display, frames and tabl
       roundTrip(passage)
     }
   }
-  for (const end of [-89.45, -86.4]) {
+  // Two signs are against the fixed panels. Turn on the gallery side.
+  for (const end of [-89.45, -86.4, -89.185, -86.535]) {
     const passage = [
       [73, end],
-      [75.55, end],
-      [75.55, -87.86],
+      [74.75, end],
+      [74.75, -87.86],
       [78, -87.86],
     ].map(atFloor)
     assert.ok(clear(passage[2], passage[3]))
@@ -308,8 +290,11 @@ test('dining windows, jambs, display and gallery wall stop players and snowballs
   for (const [x, z, dx, dz] of [
     [67.83, -81, 0.55, 0],
     [75.83, -81, 1, 0],
-    [75.83, -89.35, 0.52, 0],
-    [75.11, -87.62, 0.44, 0],
+    [75.83, -89.35, 1.18, 0],
+    [75.83, -88.43, 0.52, 0],
+    [75.83, -87.26, 0.52, 0],
+    [75.386, -89.185, 1.02, 0],
+    [75.384, -86.535, 1.02, 0],
     [134.94, -82, 1, 0],
     [108.14, -98.17, 0, 1],
     [105.36, -98.17, 0, 1],
@@ -365,7 +350,9 @@ test('fast snowballs burst on thin dining glass at different starting distances 
   for (const dir of [1, -1])
     for (let i = 0; i < 24; i++) {
       for (const [z, glass] of [
-        [-89.35, true],
+        [-88.56, true],
+        [-87.26, true],
+        [-87.86, false],
         [-81, true],
         [-85.235, false],
         [-90.485, false],
@@ -498,4 +485,59 @@ test('thrown snowballs hit the fixed glass and sills, but cross the open panes a
     for (const d of [0, 1.8, -1.8]) check(x + d, y + 0.83, z - 8.6, d !== 0)
     check(x + 0.5, y + 0.45, z, row !== 2)
   }
+})
+import { nets,planHeight } from '../map/sports/levels.js'
+import { updateTrail } from '../src/navigation.js'
+
+test('badminton nets block players and strikes at the mesh, leaving the lower gap and aisle open',()=>{
+  const y=-.982, game=new Game({seed:27,zone:20})
+  game.p=[game.me]
+  for(const [x,z0,z1] of nets){
+    const z=(z0+z1)/2
+    assert.ok(!canStand(x,z,y))
+    assert.equal(levelPixel(stack(x,z),planHeight(x,z)),'#b7dde4e3')
+    const a={x:x-1.25,y,z}, b={x:x+1.25,y,z}
+    for (const [start,end] of [[a,b],[b,a]]) {
+      const path=trail(start,end)
+      assert.ok(path?.length>1)
+      for(const sprint of [false,true]) walk([start,...path],sprint)
+    }
+    for(const sign of [-1,1]) for(const h of [-.51,.13,.86]) {
+      const shot={x:x-sign*.88,y:h,z,vx:sign*34,vy:0,vz:0,ttl:1,age:0,live:true,owner:game.me}
+      game.balls=[shot]
+      for(let f=0;f<3;f++)game.tick()
+      assert.equal(game.balls.length,h===.13?0:1)
+    }
+  }
+  for(const x of [93.18,108.84]){
+    const z=-21.9
+    roundTrip([{x:x-1,y,z},{x:x+1,y,z}])
+    assert.ok(clear({x:x-1,y:-.5,z},{x:x+1,y:-.5,z}))
+  }
+  assert.equal(planHeight(20,0),0)
+  assert.equal(planHeight(91,-55),-1)
+  assert.equal(planHeight(143,-17),-.58)
+  assert.equal(locationName({x:224.96,y:.143,z:54.75}),'宿舍洗衣房')
+})
+
+test('indoor players walk outside before a marked climb, crossing and landing on a roof',()=>{
+  for(const [i,j] of [[11,2],[2,11],[7,30],[30,7],[2,7],[7,2]]){
+    for(const sprint of [false,true]) travel(zones[i],zones[j],sprint)
+  }
+  const g={me:{...zones[11]},pin:zones[2],t:0}
+  updateTrail(g)
+  assert.ok(g.way.points.length>3)
+  const climb=g.way.points.findIndex(p=>p.air==='rise')
+  for(let i=0;i<climb;i++){
+    Object.assign(g.me,g.way.points[0])
+    updateTrail(g)
+  }
+  assert.equal(g.way.points[0].air,'rise')
+  g.me.y=29
+  g.me.flying=true
+  updateTrail(g)
+  assert.equal(g.way.points[0].air,'cross')
+  Object.assign(g.me,{x:g.pin.x,z:g.pin.z})
+  updateTrail(g)
+  assert.equal(g.way.points[0].air,'land')
 })

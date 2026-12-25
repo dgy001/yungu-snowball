@@ -1855,3 +1855,169 @@ article:has(.venues) h2 {
     padding: 9px;
   }
 }
+.netplay {
+  background: linear-gradient(110deg,#137264,#0c4e55);
+  box-shadow: inset 0 0 0 1px #acffdb66,0 5px 15px #10263833;
+  color: #fff; padding: 0 1em; min-height: 2.85em; gap: .6em;
+  font-size: clamp(14px,.17em,24px); font-weight: 800; border-radius: 8px;
+}
+.netplay small { margin-left:auto; font-size:.66em; color:#b3ffe0; font-weight:600 }
+.paths { display:grid; gap:12px }
+.paths button {
+  background:linear-gradient(115deg,#127668,#0b5258); border-radius:12px; color:white;
+  padding:18px; font-size:20px; font-weight:800; gap:16px; text-align:left;
+}
+.paths button:last-child { background:linear-gradient(115deg,#244d79,#112c4a) }
+.paths span { flex:1 }
+.paths small { display:block; font-size:13px; margin-top:4px; opacity:.84 }
+.roomNav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45em }
+.roomNav button { min-height:2.85em; border-radius:8px; font-weight:800; color:#18364c; background:#dfe7f0 }
+.roomNav .picked { background:#10645b; color:white }
+.rooms select { width:100%; margin-top:6px; padding:10px; font:inherit; border-radius:8px; border:1px solid #a9bfd4; color:#10263d; background:#f5faff }
+.remaining { margin-top:12px; font-size:14px }
+#remaining { color:#10645b; font-variant-numeric:tabular-nums }
+.lobby .cta { margin-top:4px }
+.lobby input { width:100%; margin-top:8px; padding:12px; border:1px solid #a9bfd4; border-radius:8px; font:inherit; color:#10263d; background:#f5faff; user-select:text }
+#wait { font-size:14px; margin:16px 0 }
+.latency { position:absolute; left:18px; bottom:12px; background:#062733ad; padding:5px 12px; color:#c0ffe4; border-radius:12px; font-size:12px }
+.rooms label {display:block; margin:12px 0 0;font-weight:700;font-size:14px}
+.rooms input {margin-top:5px; min-width:0; padding:10px 12px}
+.rooms .codeLine {display:flex;justify-content:center;align-items:center;gap:10px}
+.codeLine button {white-space:nowrap;color:#11665a;background:#dbefe9;padding:10px 14px;border-radius:8px;font-weight:700}
+#shareCode {color:#10645b;letter-spacing:.07em;font-size:21px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.rooms .members {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.members div {background:#e7f0f5;color:#13364a;padding:10px;border-radius:8px;font-weight:700;overflow-wrap:anywhere}
+.rooms .members .owner {background:#ffedc6;color:#684019}
+.rooms button:disabled {opacity:.6}
+.rooms .links {margin-top:16px;justify-content:center}
+.rooms .identity {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;font-size:14px}
+.identity strong {margin-right:auto;overflow-wrap:anywhere}
+.identity button {font-weight:700;color:#10645b;padding:7px;background:#dbefe9;border-radius:8px}
+.identity ~ #wait {user-select:text;-webkit-user-select:text}
+
+.rooms:has(#shareCode) {width:min(530px,94vw);padding:22px 26px 18px}
+.rooms:has(#shareCode) h2 {font-size:23px;margin:0 0 14px}
+.rooms .codeLine {color:#355466;font-size:14px}
+#shareCode {font:800 32px/1.1 'Outfit',sans-serif;letter-spacing:.12em}
+.rooms .shareLAN:not([hidden]) {display:flex;gap:6px;margin-top:10px}
+.rooms .shareLAN select {margin:0;min-width:0;font-size:12px;padding:6px;opacity:1}
+.rooms .shareLAN button {flex:none;padding:10px 12px;background:#125a57;color:white;border-radius:8px;font-size:14px;font-weight:700}
+.rosterLine {display:flex;justify-content:space-between;gap:8px;margin:16px 0 7px;font-size:13px;font-variant-numeric:tabular-nums}
+.rooms .members {margin:0 0 10px}
+.rooms .members div {border-left:5px solid var(--side);text-align:left;padding:7px 10px;font-size:15px}
+.rooms .members small {display:block;font-size:12px;margin-top:2px;opacity:.8}
+.members .away {opacity:.58}
+.rooms .roomNav label {min-width:0;text-align:left;margin-top:9px}
+.rooms .roomNav select {font-size:15px}
+.rooms #wait {line-height:1.5}
+.rooms #wait textarea {width:100%;user-select:text}
+.rooms:has(#shareCode) #wait {margin:10px 0}
+.rooms:has(#shareCode) .links {margin-top:8px}
+.rooms:has(#shareCode) .cta {font-size:20px;min-height:48px}
+@media (max-width:450px) {
+ .rooms:has(#shareCode){padding:20px 13px}
+ .rooms .codeLine {gap:6px}
+ #shareCode {font-size:23px}
+ .codeLine button {font-size:13px;padding:8px}
+ .rosterLine {font-size:11px}
+}
+
+.latency {bottom:auto;left:auto;top:calc(var(--edge) + 50px);right:var(--edge);padding:5px 9px;font-variant-numeric:tabular-nums;pointer-events:none}
+.mapping .latency,.cinema .latency {display:none}
+@media(max-width:720px){.latency{top:68px;font-size:10px;right:8px}}
+
+/* Solstice edition — the classroom behind the title is the active 3D scene. */
+.home.solstice main {
+  background:linear-gradient(0deg,#0c142189,transparent 33%),radial-gradient(ellipse 80% 53% at 4% 100%,#0c1525bd,transparent);
+}
+.solstice .brand {visibility:hidden}
+.solstice .ic,.quiet .ic {background:#14223861;backdrop-filter:blur(15px);border:1px solid #ffffff36}
+.solstice .ic:first-child{display:none}
+.winter-title {position:absolute;left:6.4vw;bottom:9.1vh;color:#fff5e4;text-shadow:0 2px 18px #010d1e66}
+.ribbon,.winter-paths,.go-campus {display:flex;align-items:center}
+.ribbon {font-size:clamp(13px,1.1vw,20px);font-weight:550;gap:12px;letter-spacing:.26em}
+.ribbon svg {color:#ffd28f}
+.winter-name {font-weight:800;font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:clamp(56px,min(7.7vw,13vh),146px);letter-spacing:.058em;line-height:1.24;margin:.095em 0 .33em -.058em}
+.winter-paths {gap:14px;font-size:clamp(14px,1.26vw,22px)}
+.winter-paths button {border-radius:3px;padding:0 1.55em;height:3.2em;gap:1em}
+.enter-winter {background:#ffdf9e;color:#202430}
+.fight-winter {border:1px solid #f9ebd898;backdrop-filter:blur(9px);background:#0d192939}
+.fight-winter small {font-size:.8em;font-weight:500;color:#f7dfbf}
+.go-campus,.return-winter {position:absolute;right:var(--edge);bottom:calc(9.1vh + .7em);letter-spacing:.09em;font-size:15px;color:#fff8ea;text-shadow:0 2px 6px #18263f;padding:10px 0 10px 11px}
+.return-winter{bottom:12vh}
+.quiet main>:is(.teams,.board,.vitals,.wave,#news,#out,#table,#power,#combo,#reward,#guide),.quiet:not(.touch) .actions,.quiet .actions [data-key=shield],
+.quiet .actions .auto,.quiet main [hidden],.mapping #winterbar,.mapping .seat-button {display:none!important}
+.quiet #winterbar,.quiet .seat-button {
+ position:absolute;bottom:5vh;left:50%;translate:-50% 0;
+ font-size:clamp(13px,1.04vw,19px);font-weight:500;color:#fff3d9;white-space:nowrap;
+ background:#0a1424ad;padding:11px 20px;border-radius:4px;backdrop-filter:blur(12px)
+}
+.quiet .seat-button {background:#ffe0a7;color:#431f19;font-weight:700}
+.quiet #notice:not(:empty){font-size:16px;top:13%;color:#fff1da;background:#0e2036a6;box-shadow:none}
+@media(max-width:660px){
+ .winter-title {bottom:13%;left:7vw}
+ .winter-paths {gap:10px}
+ .winter-paths button {padding:0 1.18em;gap:.64em}
+ .go-campus {bottom:3.5%;right:7vw}
+ .quiet.touch #winterbar,.quiet.touch .seat-button {bottom:27%}
+}
+@media(max-height:540px){
+ .winter-name {font-size:50px}
+ .winter-paths button {height:2.7em}
+ .quiet.touch #winterbar,.quiet.touch .seat-button {bottom:9%}
+}
+
+
+.winter-card {background:#f8f1e4;color:#402f21;border-radius:8px;padding:21px 24px;width:min(90vw,80vh,760px)}
+.winter-card h2 {font:700 23px "Songti SC",serif;text-align:left;margin:0 0 16px}
+.winter-card #print canvas {display:block;width:auto;height:auto;max-height:53vh;max-width:100%;margin:auto;box-shadow:0 3px 14px #4c402425}
+.winter-card input {display:block;width:100%;border:0;border-bottom:1px solid #ad9777;font:500 16px "PingFang SC",sans-serif;background:transparent;color:#29221d;padding:9px 0;user-select:text;margin:14px auto}
+.winter-card .card-actions {display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0 10px}
+.winter-card .card-actions button {font-size:14px;padding:9px 16px;background:#e6dacc;border-radius:4px}
+.winter-card .card-actions button:first-child {background:#833d2e;color:#fffcf0}
+.winter-card [hidden]{display:none!important}
+.winter-card #card-info {font-size:13px;color:#6e604d;font-weight:500;line-height:1.45}
+@media(max-width:600px),(max-height:490px){
+ .winter-card {width:94vw;padding:18px}
+ .winter-card #print canvas{max-height:40vh}
+ .winter-card .card-actions button{padding:8px;font-size:13px}
+}
+
+
+.home .return-winter{
+ display:flex;align-items:center;gap:14px;text-align:left;
+ bottom:12vh;right:var(--edge);padding:7px 13px 7px 7px;
+ color:#ffedca;background:linear-gradient(105deg,#101e33ed,#0d182deb);
+ border:1px solid #ffe3b86e;backdrop-filter:blur(13px);
+ border-radius:12px;box-shadow:0 6px 26px #02153132;letter-spacing:.08em;
+ font-size:clamp(17px,1.5vw,24px);line-height:1.3;
+}
+.home .return-winter small {display:block;font-size:.61em;font-weight:550;letter-spacing:.025em;margin-top:5px;color:#eaf2ff}
+.home .return-winter img {display:block;width:5.1em;height:3.22em;border-radius:6px;object-fit:cover}
+.home .return-winter svg {color:#ffd994}
+@media(max-aspect-ratio:1/1),(max-width:720px){
+ .home .return-winter {font-size:15px;bottom:37%;padding:7px 10px;gap:6px}
+ .home .return-winter img {display:none}
+}
+@media(max-height:565px) and (min-aspect-ratio:1/1){
+ .home .return-winter {font-size:14px;bottom:14%;padding:6px 8px}
+ .home .return-winter img {width:4em;height:2.7em}
+}
+
+
+.inLift main,.inLift header,.inLift #words,.inLift #coordinates,.cinema #liftCall,
+#resLift [hidden]{display:none!important}
+#liftCall,#resLift section{
+ position:fixed;z-index:34;background:linear-gradient(120deg,#152934fa,#0c1723eb);color:#fff9ec;
+ border:1px solid #f7dcc156;box-shadow:0 8px 30px #0a152838;
+}
+#liftCall{bottom:22%;left:50%;transform:translateX(-50%);border-radius:24px;padding:12px 21px;white-space:nowrap}
+#resLift section{top:50%;right:6%;width:min(252px,85vw);transform:translateY(-50%);padding:22px;border-radius:20px;text-align:center}
+#resLift small{font-size:14px;letter-spacing:2px;color:#c6d5d7}
+#resLift strong{display:block;margin:7px auto 12px;color:#ffcf84;font:600 42px/1.17 system-ui;font-variant-numeric:tabular-nums}
+#resLift section div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#resLift section button{height:clamp(38px,7vh,54px);justify-content:center;padding:0;border-radius:13px;border:1px solid #d3eef244;color:#fcf6ea;background:#ffffff10;font:600 22px system-ui}
+#resLift section button:disabled{color:#ffcb76;background:#fbd09022;border-color:#f4c178}
+#resLift section button:enabled:hover{background:#fff2d8;color:#142d3c}
+#resLift section .exitLift{font-size:14px;width:100%;height:38px;margin-top:12px}
+@media(max-height:490px){#resLift section{padding:9px 16px}#resLift section div{grid-template-columns:repeat(4,1fr)}#resLift strong{font-size:28px}}

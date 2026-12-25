@@ -1,15 +1,31 @@
+import {touchesRoofRail} from '../map/teaching/roofThresholds.js'
+import {betweenTerraces,changeAtEntry} from '../map/teaching/terraceLinks.js'
+import {storeys as heights} from '../map/teaching/stairAccess.js'
+import {clubRoute} from '../map/teaching/clubRoute.js'
+import { readingRoute } from '../map/teaching/readingRoute.js'
 import { towers, residenceFloor } from '../map/residence/routes.js'
 import { floorGraph } from './floorGraph.js'
 import { stairways } from './stairways.js'
 import { len } from './core.js'
 
-const heights = [0, 5.8, 10.1, 14.4, 18.7]
+
 const stairs = stairways.map(({ pts }) => pts.map(([x, z, y]) => ({ x, y, z })))
-const floor = (p) => heights.findIndex((y) => Math.abs(p.y - y) < 0.44)
+// The two enclosed headhouses are 70 cm above the outside walking
+// surface. The last indoor landing still belongs to its own stair.
+const outsideRoof=p=>p.y>22.8 && p.y<23.69 && p.x>60 && p.x<149 && p.z> -88 && p.z< -6
+const floor = (p) => outsideRoof(p) ? heights.length-1 : heights.findIndex((y) => Math.abs(p.y - y) < 0.44)
 const join = (a, b) => (a && b ? [...a, ...b] : null)
 export function upstairs(stand, surface, dorm, trail) {
   const levels = new Map()
+  let roof
   function path(a, b, h) {
+    if(h===heights.at(-1)&&(outsideRoof(a)||outsideRoof(b))){
+      // Allow for axis-ordered sprint steps when turning past the
+      // handrails. This clearance is for navigation only.
+      roof??=floorGraph((x,z,y,r)=>!touchesRoofRail(x,z,y,.14)&&stand(x,z,y,r),
+        surface,59,-89,365,337,()=>24.03,1.24)
+      return roof.path(a,b)
+    }
     if (!levels.has(h))
       levels.set(
         h,
@@ -17,7 +33,10 @@ export function upstairs(stand, surface, dorm, trail) {
       )
     return levels.get(h).path(a, b)
   }
-  return (a, b) => {
+  const gallery=readingRoute(stand,surface,path,ordinary)
+  const club=clubRoute(stand,surface,path,ordinary)
+  return (a,b)=>club(a,b)??gallery(a,b)??ordinary(a,b)
+  function ordinary(a,b){
     const da = residenceFloor(a) > 0,
       db = residenceFloor(b) > 0
     if (da && db) return dorm.path(a, b)
@@ -34,7 +53,10 @@ export function upstairs(stand, surface, dorm, trail) {
     }
     const f = floor(a),
       g = floor(b)
-    if (f === g && f > 0) return path(a, b, heights[f])
+    if (f === g && f > 0) {
+      const direct=path(a,b,heights[f])
+      return direct ?? (f===heights.length-1 ? betweenTerraces(a,b,path) : null)
+    }
     const down = f > g,
       high = down ? a : b,
       low = down ? b : a
@@ -60,6 +82,8 @@ export function upstairs(stand, surface, dorm, trail) {
       const after = g > 0 ? path(last, b, heights[g]) : trail(last, b)
       if (after) return [...before, ...steps.slice(1), ...after]
     }
+    if (floor(high)===heights.length-1 && floor(low)<=0)
+      return changeAtEntry(a,b,ordinary)
     return null
   }
 }

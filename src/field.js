@@ -1,3 +1,16 @@
+import {loadSkyField} from '../map/grounds/glazing.js'
+import envelopeData from '../map/grounds/envelopes.bin'
+import {readProfiles,envelopes} from '../map/grounds/envelopes.js'
+import {wellView} from '../map/teaching/wellView.js'
+import {landingSigns} from '../map/residence/cabin.js'
+import {deckVisibility,shadeLayer} from '../map/teaching/deckVisibility.js'
+import {ops} from './terrain.js'
+import { horizon } from '../map/grounds/horizon.js'
+import { skyAtlas } from '../map/grounds/skylight.js'
+import { gardens } from '../map/grounds/gardens.js'
+import { studios } from '../map/teaching/studios.js'
+import { groves, floodplain } from '../map/grounds/riverside.js'
+import { channel } from '../map/grounds/banks.js'
 import { court, waterY, inPool } from '../map/sports/levels.js'
 import { textures, finishes, evening, fabric, waterClock } from './materials.js'
 import * as T from 'three'
@@ -89,7 +102,7 @@ import { forts, firs, parcels, bells, surface } from './game.js'
 const { sin, cos, PI } = Math
 let seed = 241222
 const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-const sun = vec(-0.96, 0.74, 0.31).normalize()
+const sun = vec(1, .86, -.52).normalize()
 export function batch(parent, cast = true) {
   const sets = new Map()
   parent.updateWorldMatrix(true, true)
@@ -109,6 +122,50 @@ export function batch(parent, cast = true) {
     m.receiveShadow = true
   }
 }
+// Keep full silhouette, transforms and impact surfaces near the viewer.
+// Whole-campus batches defeated both view-frustum and shadow culling.
+function localBatch(parent, edge=36) {
+  const cells=new Map()
+  const liteBall=new T.SphereGeometry(1,7,5), cube=new T.BoxGeometry()
+  parent.updateWorldMatrix(true,true)
+  const v=new T.Vector3(), mat=new T.Matrix4()
+  parent.traverse(o=>{
+    if(!o.isMesh)return
+    v.setFromMatrixPosition(o.matrixWorld)
+    const key=Math.floor(v.x/edge)+','+Math.floor(v.z/edge)
+    if(!cells.has(key))cells.set(key,[new T.Group(),new T.Group()])
+    const [full,far]=cells.get(key)
+    mat.copy(o.matrixWorld)
+    const original=o.geometry
+    const ball=original.type==='SphereGeometry'
+    const box=original.type==='RoundedBoxGeometry'
+    for(const [where,geometry] of [[full,original],[far,ball?liteBall:box?cube:original]]){
+      const m=make(where,geometry,o.material)
+      m.applyMatrix4(mat)
+      if(geometry===cube&&box){
+        original.computeBoundingBox()
+        m.scale.multiply(original.boundingBox.getSize(v))
+      }
+    }
+  })
+  parent.clear()
+  const list=[]
+  for(const [full,far] of cells.values()){
+    batch(full)
+    batch(far,false)
+    const bounds=new T.Box3().setFromObject(full)
+    parent.add(full,far)
+    list.push({full,far,bounds})
+  }
+  parent.userData.update=p=>{
+    for(const {full,far,bounds} of list){
+      const d=bounds.distanceToPoint(p)
+      full.visible=d<31
+      far.visible=!full.visible
+    }
+  }
+  return list.flatMap(({full})=>full.children)
+}
 function sky(scene, tex) {
   tex.colorSpace = T.SRGBColorSpace
   tex.mapping = T.EquirectangularReflectionMapping
@@ -121,11 +178,12 @@ function vegetation(scene, tree, positions) {
   const g = group(scene),
     mat = new T.MeshBasicMaterial({
       map: tree,
-      color: '#adc3b6',
+      color: '#829886',
       side: T.DoubleSide,
       alphaTest: 0.42,
     })
   function maple(x, z, h) {
+    if(channel(x,z)!==undefined || (x>42.6 && x<56 && z>35 && z<72.5)) return
     for (let j = 0; j < 2; j++) {
       const geo = new T.PlaneGeometry(h, h),
         uv = geo.attributes.uv
@@ -133,27 +191,19 @@ function vegetation(scene, tree, positions) {
       make(g, geo, mat, x, h * 0.5 - 0.13, z).rotation.y = 0.37 + (j * PI) / 2 + sin(x) * 0.35
     }
   }
-  for (const [x, , z] of positions) maple(x, z, 6 + rnd() * 4.8)
-  for (let i = 0; i < 37; i++) {
-    maple(-52 - rnd() * 7, i * 5 - 89, 8 + rnd() * 12)
-    maple(i * 3.8 - 63, 83 + rnd() * 7, 7 + rnd() * 11)
-    if (i < 28) maple(53 + rnd() * 2, i * 5 - 68, 6 + rnd() * 5)
+  for (const [x, , z] of positions) {
+    const inRow = x > 43.2 && x < 47 && z > 35 && z < 71
+    maple(inRow ? 41.12 : x, z, inRow ? 5.6+rnd() : 6+rnd()*4.8)
   }
-  for (let j = 0; j < 22; j++) maple(j * 4 - 40, -82, 6 + 8 * rnd())
-  for (let j = 0; j < 65; j++) {
-    maple(-47 - rnd() * 15, -79 - j * 2.55, 9 + 6 * rnd())
-    maple(95 + rnd() * 54, -98 - j * 2, 6 + rnd() * 9)
-  }
-  for (let j = 0; j < 88; j++) {
-    const z = -201 + 1.9 * j
-    maple(127 + (z + 201) * 0.55 + rnd() * 16, z, 9 + rnd() * 15)
-  }
-  for (let j = 0; j < 175; j++) {
-    const x = rnd() * 335 - 67
-    maple(x, -252 - rnd() * 16, 8 + 13 * rnd())
-    maple(x, 91 + rnd() * 24, 9 + 12 * rnd())
-    const z = -241 + 335 * rnd()
-    maple(Math.min(253, 120 + (z + 220) * 0.58) + rnd() * 29, z, 8 + 10 * rnd())
+  // No billboards across the driveway, footpaths, canal or traffic lanes.
+  for (let j = 0; j < 155; j++) {
+    maple(-92 - rnd()*21, -296 + j*2.72, 6 + rnd()*12)
+    if(j<105) maple(-84.7 + rnd()*1.2, -286+j*3.78, 6+rnd()*5)
+    maple(-100+rnd()*90, -317-rnd()*38, 8+rnd()*16)
+    maple(36 + rnd()*332, -307-rnd()*23, 6+rnd()*11)
+    const z = -229+2.63*j
+    if(z> -152) maple(315+z*.144+rnd()*17, z, 7+rnd()*10)
+    maple(-111+3*j, 175+rnd()*25, 7+rnd()*10)
   }
   batch(g, false)
 }
@@ -396,7 +446,7 @@ function holiday(scene) {
       scene,
       new T.PlaneGeometry(8.47, 4.74),
       new T.MeshBasicMaterial({ map: t }),
-      43.13,
+      k>0 ? 41.928 : 43.13,
       4.17,
       z,
     ).rotation.y = -PI / 2
@@ -409,11 +459,11 @@ function holiday(scene) {
   }
   for (let i = 0; i < 7; i++) {
     const z = -40 + i * 12
-    string(g, (u) => vec(-41, 5 - 1.2 * sin(u * PI), z + 12 * u), 19, 0.11)
-    block(g, ink, -41, 2.5, z, 0.09, 5, 0.09)
+    string(g, (u) => vec(-39.48, 5 - 1.2 * sin(u * PI), z + 12 * u), 19, 0.11)
+    block(g, ink, -39.48, 2.5, z, 0.09, 5, 0.09)
   }
-  block(g, ink, -41, 2.5, 44, 0.09, 5, 0.09)
-  batch(g)
+  block(g, ink, -39.48, 2.5, 44, 0.09, 5, 0.09)
+  const nearGifts=localBatch(g)
   const chimes = bells.map(([x, z]) => {
     const o = group(scene, x, 0.93, z)
     o.scale.setScalar(0.5)
@@ -431,7 +481,8 @@ function holiday(scene) {
   return {
     chimes,
     glows: glowField(scene),
-    wraps: g.children.filter((m) => palette.includes(m.material)),
+    updateGifts:g.userData.update,
+    wraps: nearGifts.filter((m) => palette.includes(m.material)),
   }
 }
 function snowfall(scene, shelter) {
@@ -469,51 +520,8 @@ function snowfall(scene, shelter) {
   scene.add(p)
   return m.uniforms
 }
-// Distant ridges soften the horizon outside the surveyed school model.
-function winterHills(scene) {
-  for (let k = 0; k < 3; k++) {
-    const n = 460,
-      xyz = [],
-      cols = [],
-      ids = []
-    for (let j = 0; j <= n; j++) {
-      const a = (j * tau) / n,
-        off = 2.8 * k
-      const height =
-        12 +
-        12 * k +
-        10 * sin(6 * a + off) +
-        8 * cos(13 * a + off) +
-        3 * sin(a * 33) +
-        1.7 * cos(90 * a + off) +
-        2.5 * rnd()
-      for (let l = 0; l < 4; l++) {
-        const u = l / 3,
-          dist = 181 + 55 * k + u * 26 + 8 * sin(a * 11)
-        const x = 100 + Math.cos(a) * dist * 1.13,
-          z = -80 + Math.sin(a) * dist * 1.33
-        xyz.push(x, -9 + u * (height + 13), z)
-        const c = new T.Color().set('#aec2d8').lerp(new T.Color('#e0e8f1'), k * 0.29)
-        c.multiplyScalar(0.78 + 0.22 * u + 0.08 * Math.cos(a * 8 + off) + rnd() * 0.045)
-        cols.push(c.r, c.g, c.b)
-        if (j && l) {
-          const q = j * 4 + l
-          ids.push(q - 5, q - 1, q, q - 5, q, q - 4)
-        }
-      }
-    }
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
-    geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3))
-    geo.setIndex(ids)
-    make(
-      scene,
-      geo,
-      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }),
-    )
-  }
-}
-export async function field(scene) {
+export async function field(scene,volumeLimit=256) {
+  const skyline=loadSkyField(volumeLimit)
   const loader = new T.TextureLoader()
   const [model, grain, tree, skymap, firTex, normal, diff, rough, occlusion, panes, tex] =
     await Promise.all([
@@ -540,9 +548,13 @@ export async function field(scene) {
     tex.anisotropy = 8
   }
   updateRoof(tex.shelter)
+  const illumination=skyAtlas(tex.shelter)
   const items = furnishings(scene)
+  const garden=await gardens(scene)
+  const study = studios(scene,tex,evening,model.scene,model.components)
   const campus = model.scene
   scene.add(campus)
+  landingSigns(scene)
   scene.background = new T.Color('#c2d7e7')
   scene.fog = new T.FogExp2('#d8e4ef', 0.0057)
   tree.colorSpace = T.SRGBColorSpace
@@ -553,18 +565,19 @@ export async function field(scene) {
   sunLight.position.copy(sun).multiplyScalar(92)
   sunLight.castShadow = true
   Object.assign(sunLight.shadow.camera, {
-    left: -40,
-    right: 40,
-    top: 40,
-    bottom: -40,
+    left: -18,
+    right: 18,
+    top: 18,
+    bottom: -18,
     near: 1,
     far: 176,
   })
+  sunLight.shadow.camera.layers.enable(shadeLayer)
   sunLight.shadow.camera.updateProjectionMatrix()
   sunLight.shadow.mapSize.set(2048, 2048)
   sunLight.shadow.normalBias = 0.024
-  sunLight.shadow.bias = -0.00012
-  sunLight.shadow.radius = 2.25
+  sunLight.shadow.bias = -0.00014
+  sunLight.shadow.radius = 1.8
   scene.add(sunLight, sunLight.target)
   const lamp = new T.DirectionalLight('#deeeff', 0.55)
   lamp.position.set(5, 3, -6)
@@ -572,16 +585,21 @@ export async function field(scene) {
 
   const courtMap = new T.DataTexture(court, 208, 256, T.RedFormat)
   courtMap.needsUpdate = true
-  const { design, glass, mat, extSnow } = finishes({
+  const shelterMap = await illumination
+  const { design, farDesign, glass, mat, extSnow } = finishes({
     courtMap,
     artMap: tex.art,
+    meadowMap: tex.turf,
+    campusSkySpace: await skyline,
+    clearSky: skymap,
+    eveningSky: tex.sunset,
     bounceMap: tex.bounce,
+    daylightMap: tex.daylight,
     cladding: tex.clad,
     reliefMap: tex.relief,
     schoolMap: tex.school,
     sportsMap: tex.track,
-    hallMap: tex.hall,
-    shelterMap: tex.shelter,
+    shelterMap,
     iceMap: tex.ice,
     driftMap: tex.drifts,
     grainTex: grain,
@@ -600,16 +618,19 @@ export async function field(scene) {
     scene.backgroundIntensity = mode ? 0.94 : 1
     scene.backgroundRotation.y = mode ? 2.14 : 0.26
     scene.environment = scene.background
-    scene.environmentIntensity = mode ? 0.39 : 0.26
+    scene.environmentIntensity = mode ? .28 : .205
     scene.fog.color.set(mode ? '#c1b7bb' : '#d4e1e5')
-    scene.fog.density = mode ? 0.00485 : 0.00435
-    sunLight.color.set(mode ? '#ffc58b' : '#ffecd6')
-    sunLight.intensity = mode ? 2.38 : 2.58
-    hemi.color.set(mode ? '#adbee6' : '#cce3ff')
-    hemi.groundColor.set(mode ? '#dccfbd' : '#eee6d9')
-    hemi.intensity = mode ? 1.26 : 1.38
-    lamp.color.set(mode ? '#bbcfff' : '#def1ff')
-    lamp.intensity = mode ? 0.24 : 0.39
+    scene.fog.density = mode ? 0.0025 : 0.00183
+    sun.set(1,mode?.46:.86,mode?.39:-.52).normalize()
+    sunLight.position.copy(sun).multiplyScalar(92).add(target)
+    sunLight.shadow.needsUpdate=true
+    sunLight.color.set(mode ? '#ffaa60' : '#ffd9a8')
+    sunLight.intensity = mode ? 3.35 : 3.45
+    hemi.color.set(mode ? '#8ca6dc' : '#b4d4ff')
+    hemi.groundColor.set(mode ? '#cbbdae' : '#dfd4c4')
+    hemi.intensity = mode ? 0.72 : 0.88
+    lamp.color.set(mode ? '#b4cbff' : '#d6ebff')
+    lamp.intensity = mode ? 0.14 : 0.22
     mat.needsUpdate = true
   }
   const stripes = design.clone()
@@ -631,6 +652,8 @@ export async function field(scene) {
       }
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
       chunks.push(o)
+    } else if(o.name.startsWith('StadiumPaint')){
+      o.material=mat
     } else if (['Turf', 'Apron', 'Track', 'Lanes', 'Lawn', 'PitchLines'].includes(o.name)) {
       o.geometry.computeVertexNormals()
       const kind = { Apron: 1, Turf: 2, Lawn: 3, Track: 4, Lanes: 5, PitchLines: 5 }[o.name]
@@ -645,12 +668,10 @@ export async function field(scene) {
       o.receiveShadow = true
     } else if (o.name === 'Field_Stand' || o.name === 'Goals') o.castShadow = true
   })
-  const ext = make(scene, new T.PlaneGeometry(1400, 1400), extSnow, 50, -0.148, -72)
-  ext.geometry.setAttribute('sport', new T.Uint8BufferAttribute([0, 0, 0, 0], 1))
-  ext.rotation.x = -PI / 2
-  ext.receiveShadow = true
+  const ext = floodplain(scene,extSnow)
+  groves(scene)
   vegetation(scene, tree, campus.userData.trees)
-  const { chimes, glows, wraps } = holiday(scene)
+  const { chimes, glows, wraps, updateGifts } = holiday(scene)
   const barricades = group(scene)
   // Packed snow, slightly uneven seams, a rolled cap and banks of loose snow at the base.
   const packedSnow = matte('#e3ecf9', {
@@ -717,9 +738,8 @@ export async function field(scene) {
     }
     make(wall, new T.CylinderGeometry(1.18, 1.21, 0.12, 32), packedSnow, 0, h - 0.131)
   }
-  batch(barricades)
-  wraps.push(...barricades.children)
-  winterHills(scene)
+  wraps.push(...localBatch(barricades,22))
+  await horizon(scene,grain,evening)
   const shade = canvas(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64)
     grad.addColorStop(0, '#102536d0')
@@ -765,18 +785,31 @@ export async function field(scene) {
   )
   for (let i = 0; i < holidayTrees.length; i++) holidayTrees[i].userData.site = firs[i]
   const target = sunLight.target.position
-  const surfaces = [ext, ...wraps]
+  const surfaces = [...ext, ...wraps]
   campus.traverse((o) => {
     if (o.isMesh && o.name !== 'CampusDining' && [mat, design, glass].includes(o.material)) {
       o.geometry.computeBoundingBox()
       surfaces.push(o)
     }
   })
+  // A shadow can enter through a window even if the casting mesh is
+  // outside the eye frustum. Keep the full caster set for the sun pass.
+  // Main slabs and bays do not animate. Cache bounds in world space.
+  campus.updateWorldMatrix(true,true)
+  for(const m of chunks){
+    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
+    m.userData.eyeBounds=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)
+  }
+  const stream = new Blob([envelopeData]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const finishEnvelopes = envelopes(campus,chunks,readProfiles(await new Response(stream).arrayBuffer()),farDesign)
+  const decks=deckVisibility(ops),wells=wellView()
   const viewVolume = new T.Frustum()
   const projection = new T.Matrix4()
   function update(t, g, cam, size, home = false) {
     waterClock.value = t
     items(cam.position)
+    barricades.userData.update(cam.position)
+    updateGifts(cam.position)
     lighting(g.dusk ?? true)
     if (target.distanceTo(cam.position) > 6 || !t) {
       target.set(
@@ -803,6 +836,10 @@ export async function field(scene) {
     viewVolume.setFromProjectionMatrix(
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
     )
+    garden(cam.position,viewVolume)
+    const hidden=decks.setEye(cam.position,viewVolume)?decks.hiddenStatic:null
+    wells.update(cam.position,viewVolume,hidden)
+    study(cam.position,viewVolume,hidden)
     const inTower =
       cam.position.y > 5 &&
       cam.position.y < 24.6 &&
@@ -818,26 +855,37 @@ export async function field(scene) {
         // The sphere of a wide, flat storey also overlaps the floors above
         // and below. Use the actual translated box, including for trim.
         const nearby =
-          d < (bay.trim ? 37 : bay.limit) &&
-          (!bay.underground || cam.position.y < 3.4) &&
+          d < (bay.linen ? 14 : bay.trim ? 37 : bay.limit) &&
+          (!bay.underground || wells.visible(bay.box)) &&
           (bay.limit > 60 || bay.details || h < (bay.limit < 30 ? 2.35 : 8.5)) &&
           !(inTower && bay.repeated && bay.limit <= 56 && h > 2.4)
         m.castShadow =
           nearby &&
           m.material !== glass &&
-          !bay.trim &&
+          !bay.trim && !bay.linen && !bay.smallParts &&
           !bay.underground &&
-          d < (bay.limit < 30 ? 10 : 40)
-        m.visible = nearby && (m.castShadow || viewVolume.intersectsBox(bay.box))
+          d < (bay.limit < 30 ? 8 : 34)
+        const box=m.userData.eyeBounds
+        const far = !nearby && d < 164 && bay.hasEnvelope
+        const inView = (nearby || far) && viewVolume.intersectsBox(box) && !(hidden && hidden(box))
+        if (bay.hasEnvelope) bay.showEnvelope = far && inView
+        const seen = nearby && inView
+        m.visible=seen||m.castShadow
+        m.layers.set(seen?0:shadeLayer)
         if (m.visible && m.material !== glass) m.renderOrder = Math.min(0, Math.floor(d / 7) - 7)
         continue
       }
       const b = m.geometry.boundingSphere
       const dist = b.center.distanceTo(cam.position) - b.radius
       const local = m.name.includes('Wing')
-      m.visible = dist < (local ? 54 : m.name === 'CampusDining' ? 60 : 265)
+      m.visible = dist < (local ? 75 : m.name === 'CampusDining' ? 82 : 425)
       m.castShadow = m.material !== glass && dist < (local ? 29 : 62) && m.name !== 'CampusDining'
+      const box=m.userData.eyeBounds
+      const seen=m.visible&&viewVolume.intersectsBox(box)&&!(hidden&&hidden(box))
+      m.visible=seen||m.castShadow
+      m.layers.set(seen?0:shadeLayer)
     }
+    finishEnvelopes()
     flakes.t.value = glows.t.value = t
     flakes.s.value = size
     glows.s.value = size * (mode ? 0.79 : 0.43)
@@ -849,5 +897,5 @@ export async function field(scene) {
       m.position.y = b.y + 0.83 + 0.115 * sin(t * 3 + i)
     })
   }
-  return { update, surfaces }
+  return { update, surfaces, shelterMap, sunDir: sun, sunLight }
 }

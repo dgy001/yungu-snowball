@@ -1,0 +1,153 @@
+{
+  "perfLarge27": {
+    "gallery_0": [
+      87.25,
+      10.018,
+      -56.75,
+      -0.135,
+      0.444
+    ],
+    "gallery_2": [
+      58.0,
+      0.03,
+      -136.8,
+      0.444,
+      0.702
+    ],
+    "gallery_3": [
+      34.0,
+      0.03,
+      -190.8,
+      -0.446,
+      0.531
+    ],
+    "gallery_4": [
+      98.25,
+      9.893,
+      -67.0,
+      0.776,
+      0.421
+    ],
+    "gallery_5": [
+      47.0,
+      0.03,
+      -201.6,
+      0.679,
+      0.638
+    ],
+    "gallery_6": [
+      87.0,
+      -0.99,
+      -39.6,
+      -2.546,
+      0.622
+    ],
+    "gallery_10": [
+      43.0,
+      -0.198,
+      -133.5,
+      0.186,
+      0.515
+    ],
+    "studioGrid_11": [
+      58.0,
+      0.03,
+      -50.4,
+      -0.329,
+      0.575
+    ],
+    "gallery_12": [
+      29.75,
+      -0.22,
+      -131.5,
+      -2.701,
+      0.629
+    ],
+    "soffit_16": [
+      109.0,
+      0.03,
+      -126.0,
+      1.57,
+      0.323
+    ],
+    "atriumWest": [
+      87.25,
+      10.018,
+      -56.75,
+      2.94,
+      0.52
+    ],
+    "atriumSouth": [
+      91.0,
+      10.018,
+      -55,
+      1.63,
+      0.51
+    ],
+    "upperRow": [
+      38,
+      0.018,
+      -188,
+      -1.47,
+      0.45
+    ],
+    "patio": [
+      24.5,
+      -0.251,
+      -147,
+      2.584,
+      0.54
+    ],
+    "D421": [
+      77.13,
+      14.4,
+      -35.21,
+      0.57,
+      0.04
+    ],
+    "nRoom": [
+      35.247,
+      10.143,
+      -215.276,
+      0.7898,
+      0.016
+    ],
+    "batten": [
+      71.6,
+      0,
+      -95.3,
+      1.582,
+      0.28
+    ],
+    "bridge1": [
+      71.95,
+      0,
+      -125,
+      -1.591,
+      0.48
+    ],
+    "atrium": [
+      73.1,
+      0,
+      -145.5,
+      1.535,
+      0.16
+    ],
+    "rooms0": [
+      203.5,
+      -0.122,
+      10.0,
+      1.981,
+      0.408
+    ],
+    "linings1": [
+      152.0,
+      0.0,
+      72.0,
+      -0.539,
+      0.469
+    ]
+  },
+  "perfpar27b_log": "opened index.html\nGPU [\n  'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',\n  6556\n]\ngallery_0 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1224,\"tris\":4258387,\"source\":{\"vUv\":1337129,\"misc\":39465,\"profile.b\":964258,\"directionalLights\":1590646,\"winter=vec3\":299704,\"frosted\":27185}}}\ngallery_2 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1282,\"tris\":3290017,\"source\":{\"vUv\":861755,\"misc\":39327,\"profile.b\":1165797,\"directionalLights\":1113676,\"winter=vec3\":72643,\"frosted\":36819}}}\ngallery_3 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":767,\"tris\":2058194,\"source\":{\"vUv\":894670,\"misc\":39385,\"profile.b\":354559,\"directionalLights\":747090,\"winter=vec3\":10294,\"frosted\":12196}}}\ngallery_4 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1564,\"tris\":4308338,\"source\":{\"vUv\":1162680,\"misc\":39317,\"profile.b\":976153,\"directionalLights\":1535044,\"winter=vec3\":563030,\"frosted\":32114}}}\ngallery_5 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1597,\"tris\":3456886,\"source\":{\"vUv\":966290,\"misc\":39355,\"profile.b\":1039291,\"directionalLights\":1338370,\"winter=vec3\":31723,\"frosted\":41857}}}\ngallery_6 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1382,\"tris\":4013824,\"source\":{\"vUv\":1429336,\"misc\":39315,\"profile.b\":1228348,\"directionalLights\":1251718,\"winter=vec3\":22569,\"frosted\":42538}}}\ngallery_10 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1555,\"tris\":3598834,\"source\":{\"vUv\":848076,\"misc\":39363,\"profile.b\":1482647,\"directionalLights\":1125254,\"winter=vec3\":59244,\"frosted\":44250}}}\nstudioGrid_11 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1103,\"tris\":3974348,\"source\":{\"vUv\":1252594,\"misc\":39315,\"profile.b\":1221162,\"directionalLights\":1280644,\"winter=vec3\":150002,\"frosted\":30631}}}\ngallery_12 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":787,\"tris\":1691798,\"source\":{\"vUv\":796731,\"misc\":39391,\"profile.b\":433673,\"directionalLights\":400906,\"winter=vec3\":3008,\"frosted\":18089}}}\nsoffit_16 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1614,\"tris\":4679994,\"source\":{\"vUv\":1104933,\"misc\":39315,\"profile.b\":1852114,\"directionalLights\":1410052,\"winter=vec3\":239745,\"frosted\":33835}}}\natriumWest {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":804,\"tris\":2612830,\"source\":{\"vUv\":903189,\"misc\":39465,\"profile.b\":980694,\"directionalLights\":657004,\"winter=vec3\":14534,\"frosted\":17944}}}\natriumSouth {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1500,\"tris\":4706443,\"source\":{\"vUv\":1457691,\"misc\":39475,\"profile.b\":1217967,\"directionalLights\":1435614,\"winter=vec3\":531198,\"frosted\":24498}}}\nupperRow {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":752,\"tris\":2060405,\"source\":{\"vUv\":1037588,\"misc\":39425,\"profile.b\":323138,\"directionalLights\":646778,\"winter=vec3\":2080,\"frosted\":11396}}}\npatio {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":700,\"tris\":1849617,\"source\":{\"vUv\":800563,\"misc\":39337,\"profile.b\":678514,\"directionalLights\":306506,\"winter=vec3\":13186,\"frosted\":11511}}}\nD421 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1418,\"tris\":4040490,\"source\":{\"vUv\":1409923,\"misc\":39585,\"profile.b\":682301,\"directionalLights\":1510262,\"winter=vec3\":376935,\"frosted\":21484}}}\nnRoom {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1923,\"tris\":4727204,\"source\":{\"vUv\":1371231,\"misc\":39495,\"profile.b\":1246286,\"directionalLights\":1999474,\"winter=vec3\":25984,\"frosted\":44734}}}\nbatten {\"dt\":17.8,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1645,\"tris\":4201606,\"source\":{\"vUv\":997979,\"misc\":39351,\"profile.b\":1758503,\"directionalLights\":1037670,\"winter=vec3\":334753,\"frosted\":33350}}}\nbridge1 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":883,\"tris\":2206008,\"source\":{\"vUv\":807149,\"misc\":39321,\"profile.b\":564749,\"directionalLights\":763672,\"winter=vec3\":5370,\"frosted\":25747}}}\natrium {\"dt\":17.8,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1769,\"tris\":4550221,\"source\":{\"vUv\":1086300,\"misc\":39329,\"profile.b\":2083068,\"directionalLights\":1210142,\"winter=vec3\":90471,\"frosted\":40911}}}\nrooms0 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":1051,\"tris\":2610041,\"source\":{\"vUv\":459290,\"misc\":39315,\"profile.b\":1185526,\"directionalLights\":431488,\"winter=vec3\":467798,\"frosted\":26624}}}\nlinings1 {\"dt\":16.7,\"main\":{\"draws\":1,\"tris\":2,\"source\":{\"vUv\":2}},\"depth\":{\"draws\":999,\"tris\":2844494,\"source\":{\"vUv\":677328,\"misc\":39315,\"profile.b\":1124514,\"directionalLights\":574568,\"winter=vec3\":403953,\"frosted\":24816}}}\nerrors []\n",
+  "live_deliver_par27b_log": "opened 云谷雪球大战-精细地图版.html\nGPU [\n  'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)',\n  6363.699999988079\n]\nwinterRoom #at=127.36,5.768,-86.95,-0.75,0.08 61\ncorridor2F #at=128,5.768,-81,-2.8,0.04 61\nD421 #at=77.13,14.393,-35.21,0.57,0.04 64\natrium #at=73.1,-0.222,-145.5,1.535,0.16 63\nforecourt #at=166,-0.122,-42,2.87,0.03 62\nerrors []\n"
+}

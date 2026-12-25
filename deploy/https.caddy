@@ -1,0 +1,6 @@
+
+https://snow.example.com {
+	tls /srv/caddy/pki/snow/fullchain.pem /srv/caddy/pki/snow/privkey.pem
+	encode gzip
+	reverse_proxy 127.0.0.1:3210
+}

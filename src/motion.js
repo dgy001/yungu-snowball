@@ -1,6 +1,12 @@
+import {wellRail,atWellRail} from '../map/teaching/northWell.js'
+import {touchesRoofRail,hitsRoofRail} from '../map/teaching/roofThresholds.js'
+import {arcadeFloor} from '../map/grounds/arcade.js'
+import {rainGrade} from '../map/sports/rainFloor.js'
+import { obstacleLookup } from '../map/grounds/obstacleLookup.js'
+import { channel } from '../map/grounds/banks.js'
 import { sillAt } from '../map/teaching/openings.js'
 import { insideJambs } from '../map/residence/jambs.js'
-import { diningContact } from '../map/dining/thresholds.js'
+import { diningContact,diningGuide } from '../map/dining/thresholds.js'
 import { courtAt, inPool, waterY } from '../map/sports/levels.js'
 import { aperture, overCellar } from '../map/teaching/sublevel.js'
 import { belowHall } from '../map/teaching/theatre.js'
@@ -8,10 +14,11 @@ import { perimeter, clamp, len } from './core.js'
 import { zones, obstacles } from './campus.js'
 import { stack, hasPatch } from './terrain.js'
 const { sin, cos } = Math
+const nearby = obstacleLookup(obstacles)
 // The top surface is used for snow-covered spawning sites. During movement
 // the floor and the underside of each overhang are queried independently.
 const base = (x, z, y) =>
-  courtAt(x, z) || inPool(x, z)
+  courtAt(x, z) || inPool(x, z) || rainGrade(x,z)!==undefined || arcadeFloor(x,z)!==undefined
     ? -7.23
     : belowHall(x, z)
       ? -4.36
@@ -19,7 +26,7 @@ const base = (x, z, y) =>
         ? -7.23
         : x >= -44 && x < 51 && Math.abs(z) < 77
           ? 0.044
-          : -0.122
+          : (channel(x,z) ?? -0.14) + .018
 export function surface(x, z, below = Infinity) {
   const col = stack(x, z)
   const lower = base(x, z, below)
@@ -29,7 +36,7 @@ export function surface(x, z, below = Infinity) {
 }
 export function ground(p) {
   let floor = surface(p.x, p.z, p.y + 0.055)
-  for (const o of obstacles) {
+  for (const o of nearby(p.x,p.z)) {
     if (o.base + o.h > p.y + 0.08 || Math.abs(p.x - o.x) > o.r + 0.29) continue
     if ((p.x - o.x) ** 2 + (p.z - o.z) ** 2 < (o.r + 0.29) ** 2)
       floor = Math.max(floor, o.base + o.h + 0.015)
@@ -38,20 +45,22 @@ export function ground(p) {
 }
 export function intersects(x, z, y0, y1) {
   const local = diningContact(x, z, y0, y1)
-  if (local !== null && !hasPatch(x, z)) return local
+  if (local !== null && !hasPatch(x, z, y0, y1)) return local
   const col = stack(x, z)
   for (let i = 0; i < col.length; i += 2) {
     if (col[i] > y1) break
-    if (col[i + 1] > y0) return !insideJambs(x, z, y0, y1) || hasPatch(x, z)
+    if (col[i + 1] > y0) return !insideJambs(x, z, y0, y1) || hasPatch(x, z, y0, y1)
   }
   return false
 }
 for (const z of zones) z.y = surface(z.x, z.z, z.level === undefined ? Infinity : z.level + 0.32)
 for (const o of obstacles) o.base = surface(o.x, o.z)
 export function blocked(x, y, z, margin = 0) {
+  if (z< -160 && margin>0 && wellRail(x,y,z,margin))return true
+  if (y>23 && margin>0 && hitsRoofRail(x,y,z,margin))return true
   if (y < base(x, z, y) + 0.055 || intersects(x, z, y - 0.075 - margin, y + 0.07 + margin))
     return true
-  for (const ob of obstacles)
+  for (const ob of (margin>.5 ? obstacles : nearby(x,z)))
     if (
       y > ob.base - 0.04 &&
       y < ob.h + ob.base &&
@@ -85,6 +94,8 @@ export function clear(a, b) {
 }
 const [west, east, north, south] = perimeter
 export function canStand(x, z, y, stepHeight = 0.5) {
+  if (z< -160 && atWellRail(x,y,z))return false
+  if (y>22.76 && touchesRoofRail(x,z,y))return false
   if (x < west || x > east || z < north || z > south) return false
   const lo = y + stepHeight,
     hi = y + 1.02
@@ -96,7 +107,7 @@ export function canStand(x, z, y, stepHeight = 0.5) {
     intersects(x, z + 0.18, lo, hi)
   )
     return false
-  for (const ob of obstacles) {
+  for (const ob of nearby(x,z)) {
     if (hi < ob.base || y >= ob.base + ob.h - 0.004 || Math.abs(x - ob.x) > ob.r + 0.3) continue
     if ((x - ob.x) ** 2 + (z - ob.z) ** 2 < (ob.r + 0.29) ** 2) return false
   }
@@ -127,7 +138,7 @@ export function physics(a, m, dt, emit) {
   const prev = a.lifting
   // Keep a recovery location outside enclosed interiors.
   if (
-    !a.id &&
+    !a.bot &&
     standing &&
     Math.abs(surface(a.x, a.z) - a.y) < 0.25 &&
     canStand(a.x, a.z, a.y, 0.05)
@@ -136,7 +147,7 @@ export function physics(a, m, dt, emit) {
   }
   a.hold = m.lift ? a.hold + dt : 0
   a.lifting = a.hold > 0.23
-  if (m.jump && (standing || wet)) a.vy = wet ? 5.8 : a.id ? 7.25 : 9.42
+  if (m.jump && (standing || wet)) a.vy = wet ? 5.8 : a.bot ? 7.25 : 9.42
   if (a.lifting) {
     if (!prev) emit('lift', a)
     a.flying = true
@@ -144,7 +155,7 @@ export function physics(a, m, dt, emit) {
   } else {
     a.vy = Math.max(
       a.flying ? -9 : -20,
-      Math.min(a.flying ? 3.4 : 20, a.vy) - (a.id ? 19 : 21) * dt,
+      Math.min(a.flying ? 3.4 : 20, a.vy) - (a.bot ? 19 : 21) * dt,
     )
   }
   const next = a.y + a.vy * dt
@@ -162,13 +173,13 @@ export function physics(a, m, dt, emit) {
     z /= L
   }
   if (m.dash && !a.dash) {
-    a.boost = a.id ? 0.19 : 0.145
-    a.dash = a.id ? 1.65 : 2.45
-    a.sx = L ? x / Math.min(L, 1) : a.id ? sin(a.theta) : cos(m.look ?? 0)
-    a.sz = L ? z / Math.min(L, 1) : a.id ? cos(a.theta) : sin(m.look ?? 0)
+    a.boost = a.bot ? 0.19 : 0.145
+    a.dash = a.bot ? 1.65 : 2.45
+    a.sx = L ? x / Math.min(L, 1) : a.bot ? sin(a.theta) : cos(m.look ?? 0)
+    a.sz = L ? z / Math.min(L, 1) : a.bot ? cos(a.theta) : sin(m.look ?? 0)
     emit('dash', a)
   }
-  const speed = wet ? (m.sprint ? 7.8 : 4.3) : a.flying ? 18 : m.sprint ? 11.8 : a.id ? 4.5 : 6.35
+  const speed = wet ? (m.sprint ? 7.8 : 4.3) : a.flying ? 18 : m.sprint ? 11.8 : a.bot ? 4.5 : 6.35
   const vx = a.boost ? 25 * a.sx : x * speed,
     vz = a.boost ? 25 * a.sz : z * speed
   const dx = a.x,
@@ -177,6 +188,10 @@ export function physics(a, m, dt, emit) {
   const parts = Math.max(1, Math.ceil((Math.max(Math.abs(vx), Math.abs(vz)) * dt) / 0.16))
   for (let i = 0; i < parts; i++) {
     if (vx) moveAxis(a, a.x + (vx * dt) / parts, a.z)
+    if(!a.bot&&Math.abs(a.y)<.09&&Math.abs(vx)<.18*Math.abs(vz)&&a.z> -98&&a.z< -75){
+      const to=diningGuide(a.x,a.z,vz*dt/parts)
+      if(to!==a.x)moveAxis(a,to,a.z)
+    }
     if (vz) moveAxis(a, a.x, a.z + (vz * dt) / parts)
   }
   a.vx = (a.x - dx) / dt

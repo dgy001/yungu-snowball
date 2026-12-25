@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>云谷雪球大战 · 服务器管理端</title>
+<style>
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body {
+    margin:0; min-height:100dvh; display:grid; place-items:center; padding:24px 16px;
+    background:radial-gradient(ellipse at 90% 105%,#237b76,transparent 65%),linear-gradient(140deg,#0a2036,#133552);
+    color:#142e45; font:16px/1.5 'PingFang SC','Microsoft YaHei',sans-serif;
+  }
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(circle at 25% 16%,#fff7 1px,transparent 2px) 0 0/113px 157px,
+      radial-gradient(circle at 60% 80%,#fff4 2px,transparent 3px) 0 0/201px 137px;
+  }
+  main { width:min(100%,460px); position:relative }
+  header,.line { display:flex; gap:10px; align-items:center; justify-content:space-between }
+  header { margin:0 4px 16px; color:white; font-weight:bold }
+  header span { color:#ffda92; font-size:23px; vertical-align:middle; margin-right:8px }
+  article { padding:clamp(22px,6vw,36px); border-radius:18px; background:#f8fcff; box-shadow:0 20px 64px #0017294d }
+  h1 { font-size:30px; line-height:1.25; margin:0 0 10px }
+  p { font-size:14px; margin:0 0 24px; color:#486479 }
+  label { display:block; margin-bottom:7px; font-weight:700; font-size:14px }
+  button,input,select { border-radius:9px; padding:12px 14px; font:inherit; min-width:0 }
+  input,select { width:100%; background:white; color:#10263d; border:1px solid #adc4d3 }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:#e5edf2; padding:4px; border-radius:11px; margin-bottom:20px }
+  .modes button { padding:9px 4px; font-size:15px; color:#486479; background:transparent }
+  .modes button[aria-pressed=true] { color:#10645b; background:white; box-shadow:0 1px 4px #0a203622 }
+  .duration { margin-top:16px }
+  #amount { flex:1 }
+  #unit { flex:1 }
+  #hint { margin:9px 0 0; font-size:13px }
+  :focus-visible { outline:3px solid #edac46; outline-offset:2px }
+  button { border:none; cursor:pointer; font-weight:700; color:#10645b; background:#dbefe9; white-space:nowrap }
+  button:disabled { opacity:.55; cursor:default }
+  button[type=submit] { width:100%; margin-top:18px; background:#10645b; color:white }
+  #logout { padding:6px 12px; font-size:14px; color:white; background:#ffffff21 }
+  output:not(:empty) { display:block; margin-top:16px; font-size:14px; color:#984326 }
+  section { border-top:1px solid #ccdae3; margin-top:22px; padding-top:18px }
+  section p { margin:0 0 8px; font-variant-numeric:tabular-nums }
+  strong { font-size:22px; color:#10645b; letter-spacing:.04em; overflow-wrap:anywhere }
+</style>
+<main>
+  <header><div><span>❄</span>云谷雪球大战</div><button id="logout" hidden>退出管理</button></header>
+  <article>
+    <form id="login" autocomplete="off">
+      <h1>服务器管理端</h1>
+      <p>验证管理密钥后，可创建玩家口令或修改有效期。</p>
+      <label for="admin">管理密钥</label>
+      <input id="admin" type="password" autocomplete="off" required placeholder="输入管理密钥">
+      <button type="submit">进入管理端</button>
+    </form>
+    <form id="issue" autocomplete="off" hidden>
+      <h1>服务器口令</h1>
+      <div class="modes">
+        <button id="create" type="button" aria-pressed="true">创建口令</button>
+        <button id="edit" type="button" aria-pressed="false">修改有效期</button>
+      </div>
+      <label for="code">玩家口令</label>
+      <div class="line">
+        <input id="code" placeholder="自定义 6–32 位口令" maxlength="32" required>
+        <button id="random" type="button">随机生成</button>
+      </div>
+      <div id="duration">
+        <label class="duration" for="unit">口令有效期</label>
+        <div class="line">
+          <input id="amount" aria-label="有效时长" type="number" value="1" min="1" step="1" required inputmode="numeric">
+          <select id="unit">
+            <option value="1">分钟</option>
+            <option value="60" selected>小时</option>
+            <option value="1440">天</option>
+            <option value="permanent">永久</option>
+          </select>
+        </div>
+      </div>
+      <p id="hint"></p>
+      <button type="submit">创建口令</button>
+    </form>
+    <output role="status"></output>
+    <section hidden>
+      <p><span id="saved"></span> · <time></time></p>
+      <div class="line"><strong></strong><button id="copy">复制口令</button></div>
+    </section>
+  </article>
+</main>
+<script>/*admin*/</script>
+</html>

@@ -1,7 +1,12 @@
+import {makeCabin} from '../map/residence/cabin.js'
 import { waterRing } from './materials.js'
 import { hoops } from '../map/sports/hoops.js'
 import { feedback } from './feedback.js'
 import { spray, splashes } from './spray.js'
+import { winterPlay } from '../map/teaching/winterPlay.js'
+import frozenTree from './frost.webp'
+import { winterObjects } from '../map/teaching/winterObjects.js'
+import { roomLight } from '../map/teaching/winterLight.js'
 import { lens } from './lens.js'
 import { radar } from './map.js'
 import { mitten } from './mitten.js'
@@ -16,7 +21,6 @@ export async function view(sound) {
     antialias: matchMedia('(pointer: coarse)').matches,
     powerPreference: 'high-performance',
   })
-  const expose = lens(r)
   r.shadowMap.enabled = true
   r.shadowMap.autoUpdate = false
   let shadowAt = -1
@@ -26,7 +30,12 @@ export async function view(sound) {
     cam = new T.PerspectiveCamera(54, 1, 0.046, 690)
   const overlay = document.querySelector('#words'),
     ctx = overlay.getContext('2d')
-  const { update: snow, surfaces } = await field(scene)
+  const gl=r.getContext()
+  const { update: snow, surfaces, shelterMap, sunDir, sunLight } = await field(scene,gl.getParameter(gl.MAX_3D_TEXTURE_SIZE))
+  const winter=roomLight(r,scene)
+  const objects=winterObjects(scene,winter.stage,frozenTree)
+  const visit=winterPlay(objects.root,sound)
+  const expose=lens(r,winter,objects.lights,{shelterMap,sunDir,sunLight})
   const marks = splashes(scene, surfaces)
   const response = feedback(scene, sound)
   let candidate = null
@@ -84,7 +93,7 @@ export async function view(sound) {
     samples = elapsed = 0
     const was = adapt
     if (avg > 0.0206) {
-      adapt = Math.max(0.72, adapt - 0.14)
+      adapt = Math.max(winter.uniforms.wsStrength.value>.5 && !matchMedia("(pointer: coarse)").matches ? .88 : .72, adapt - 0.14)
       recover = 0
     } else if (avg < 0.0174 && adapt < 1 && ++recover >= 22) {
       adapt = Math.min(1, adapt + 0.0525)
@@ -115,7 +124,7 @@ export async function view(sound) {
     response.event(type, b, a)
     dust.event(type, b, a)
     if (type === 'splash') waterRing(b)
-    if (type === 'powder' && !b.rim) marks.stamp(b)
+    if (type === 'powder' && !b.rim && !visit.glass.hit(b,cam)) marks.stamp(b)
   }
   let zoom = 1,
     hit = 0,
@@ -234,7 +243,7 @@ export async function view(sound) {
         )
       }
       closeUp += ((focusLens ? 14 : 0) - closeUp) * (1 - Math.exp(-dt * 27))
-      cam.fov = (high ? 78 : 62 + clamp((6.4 - lookDist) * 5.1, 0, 21)) + (sm ? 14 : 0) - closeUp
+      cam.fov = (high ? (g.quiet?68:78) : 62 + clamp((6.4 - lookDist) * 5.1, 0, 21)) + (sm ? 14 : 0) - closeUp
       momentum +=
         ((a.boost ? 5 : a.flying ? 3.5 : Math.hypot(a.vx, a.vz) > 9 ? 3 : 0) - momentum) *
         (1 - Math.exp(-dt * 14))
@@ -249,6 +258,12 @@ export async function view(sound) {
           ),
         cam.position.z + dz,
       )
+    }
+    if(home&&g.winterPreview){
+      const sway=Math.sin(.19*t)
+      cam.position.set(127.36+sway*.085,6.66,-86.95+sway*.23)
+      cam.fov=sm?71:62
+      cam.lookAt(131.26,7.04,-90.56+sway*.19)
     }
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
@@ -271,6 +286,7 @@ export async function view(sound) {
         const angle = Math.atan2(b.vx, b.vz),
           foot = last ? -last.side : 1
         feet[b.id] = { x: b.x, z: b.z, side: foot }
+        if (visit.feet.print(b,angle,foot,!last)) continue
         if (b.swimming) {
           waterRing(b, 0.54)
           continue
@@ -293,8 +309,10 @@ export async function view(sound) {
         lastStamp = stamp
       }
     }
+    visit.frame(cam,dt,t,!home&&g.canMarkSeat&&!a.out&&high&&!campusMap&&!g.cleanView)
     marks.tick(dt)
     dust.frame(dt, home ? [] : g.balls, balls, r.domElement.height, cam, first)
+    objects.update(cam,t,r.domElement.height,g.dusk)
     snow(t, g, cam, r.domElement.height, home)
     ctx.clearRect(0, 0, w, h)
     focus = null
@@ -349,7 +367,8 @@ export async function view(sound) {
       for (const b of bars) {
         let { x, y, p, d } = b
         if (d > 1 || d < 0 || x < -40 || y < 0 || x > w + 40 || y > h) continue
-        if (p !== focus && Math.hypot(a.x - p.x, a.z - p.z) > 13.6) {
+        const human = p.wire !== undefined && !p.bot
+        if (!human && p !== focus && Math.hypot(a.x - p.x, a.z - p.z) > 13.6) {
           ctx.beginPath()
           ctx.arc(x, y - 5, 4, 0, tau)
           ctx.fillStyle = p.team ? p.c : '#29dfb4'
@@ -358,28 +377,31 @@ export async function view(sound) {
           ctx.stroke()
           continue
         }
-        while (occupied.some((q) => Math.abs(q.x - x) < 52 * s && Math.abs(q.y - y) < 35 * s))
+        ctx.font = 'bold 12px "PingFang SC",sans-serif'
+        const label = human ? p.name + (p.guard ? ' · 保护' : '') : p.guard ? '保护' : !p.team ? '队友' : p.name
+        const width = Math.max(50, ctx.measureText(label).width + 28)
+        while (occupied.some((q) => Math.abs(q.x - x) < ((width+q.width)/2+2) * s && Math.abs(q.y - y) < 35 * s))
           y -= 36 * s
-        occupied.push({ x, y })
+        occupied.push({ x, y, width })
         ctx.save()
         ctx.translate(Math.round(x), Math.round(y))
         ctx.scale(s, s)
         ctx.fillStyle = p === focus ? '#ac293ce8' : p.team === 0 ? '#11685acc' : '#0b172bc4'
         ctx.beginPath()
-        ctx.roundRect(-25, -27, 50, 30, 5)
+        ctx.roundRect(-width/2, -27, width, 30, 5)
         ctx.fill()
         ctx.fillStyle = '#fff'
         ctx.textAlign = 'center'
         ctx.font = 'bold 12px "PingFang SC",sans-serif'
         ctx.beginPath()
-        ctx.arc(-17, -15, 4, 0, tau)
+        ctx.arc(8-width/2, -15, 4, 0, tau)
         ctx.fillStyle = p.c
         ctx.fill()
         ctx.strokeStyle = 'white'
         ctx.lineWidth = 1
         ctx.stroke()
         ctx.fillStyle = 'white'
-        ctx.fillText(p.guard ? '保护' : !p.team ? '队友' : p.name, 4, -11)
+        ctx.fillText(label, 5, -11)
         for (let i = 0; i < g.limit; i++) {
           ctx.fillStyle = i < p.left ? (p === a ? '#dbff6b' : '#ffffff') : '#ffffff46'
           ctx.beginPath()
@@ -410,6 +432,7 @@ export async function view(sound) {
       const q = pointer || { x: w / 2, y: h / 2 }
       ctx.save()
       ctx.translate(q.x, q.y)
+      if(g.quiet)ctx.scale(.59,.59)
       ctx.lineCap = 'round'
       ctx.shadowColor = '#143956'
       ctx.shadowBlur = 3
@@ -476,7 +499,7 @@ export async function view(sound) {
     }
 
     if (!home && !campusMap) response.draw(ctx, g, w, h, project, yaw)
-    if (!home && (!g.cleanView || campusMap)) radar(ctx, g, yaw, w, h, campusMap)
+    if (!home && ((!g.cleanView&&!g.quiet) || campusMap || (g.quiet&&g.pin&&!g.cleanView))) radar(ctx, g, yaw, w, h, campusMap)
     if (
       snap ||
       t - shadowAt >= (home ? 0.19 : 1 / 29) ||
@@ -486,11 +509,14 @@ export async function view(sound) {
       shadowAt = t
       shadowPos.copy(cam.position)
     }
-    expose(scene, cam, home)
+    winter.update(cam,t,g.dusk)
+    expose(scene, cam, home&&!g.winterPreview)
     if (first && !a.out && !campusMap && !g.cleanView) drawHand(r, a, t, aspect, yaw, pitch)
   }
+  let renderCar
   return {
-    quality,
+    cabin(ride){(renderCar??=makeCabin(r))(ride)},
+    quality, seat:visit.seat,
     focusLens(active) {
       focusLens = active
     },
@@ -599,6 +625,8 @@ export async function view(sound) {
     reset() {
       campusMap = false
       feet.length = 0
+      visit.reset()
+      for(const a of actors)a.visible=false
       stamp = 0
       response.reset()
       candidate = null

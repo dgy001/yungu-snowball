@@ -1,9 +1,34 @@
+import {builtInRooms} from '../map/teaching/builtins.js'
+import {teamGear} from '../map/sports/sideline.js'
+import {walkGallery} from '../map/teaching/walkGallery.js'
+import {houseRun} from '../map/sports/houseRun.js'
+import {landmarks} from '../map/grounds/landmarks.js'
+import {playGarden} from '../map/grounds/playHouse.js'
+import {bedside} from '../map/residence/locker.js'
+import {vanities} from '../map/residence/vanities.js'
+import {parking} from '../map/grounds/parking.js'
+import {galleryWorks} from '../map/teaching/galleryWorks.js'
+import {stairGallery} from '../map/teaching/landings.js'
+import {readingBay,shelfBounce} from '../map/teaching/folio.js'
+import {club,clubBounce} from '../map/teaching/club.js'
+import {blackBox} from '../map/teaching/blackBox.js'
+import {fabric} from './materials.js'
+import {shopGlass} from '../map/teaching/shopParts.js'
+import {throwsAndLights} from '../map/residence/bedroom.js'
+import {counterArt} from '../map/dining/counterArt.js'
+import { natatorium } from '../map/sports/swimHall.js'
+import {visitorLounge} from '../map/teaching/visitorParts.js'
+import {installExhibition} from '../map/teaching/visitorArt.js'
+import {projectConcert} from '../map/teaching/projection.js'
+import { theatre } from '../map/teaching/stage.js'
+import { pantry,suiteOffset } from '../map/residence/pantry.js'
+import { makeTray,serveHall } from '../map/dining/furniture.js'
+import { placeSettings } from '../map/dining/servery.js'
 import { labelsAndLighting } from './interiorDetails.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { desks, covers, doors, billiards } from '../map/residence/places.js'
+import { desks, doors, billiards } from '../map/residence/places.js'
 import { tables } from '../map/dining/places.js'
-import { residenceFloor } from '../map/residence/routes.js'
 
 const { cos, sin, PI } = Math
 const inks = ['#a73e30', '#2a5065', '#1f745f', '#be8139', '#b86b63', '#879e9b', '#38474c']
@@ -97,34 +122,23 @@ function kit(parent) {
   return { part, origin, finish, plant, books, cup, unit, round, tube, dot, shade, satin, lit }
 }
 function suites(root) {
-  const { part, origin, finish, plant, books, cup, unit, round, tube, dot, shade, satin, lit } =
-    kit(root)
-  for (const [i, [x, y, z, w, d, r]] of desks.entries()) {
-    origin(x, y + 0.005, z, r)
-    const side = i % 2 ? 1 : -1
-    books(side * 0.46, 0.17, 0, i)
-    if (i % 3 !== 2) plant(side * 0.54, -0.21, 0, 0.68)
-    else cup(side * 0.48, 0, -0.21, '#477876')
-    part(round, '#2b353d', -0.07, 0.012, 0, 0.38, 0.021, 0.24, -0.07)
-    part(unit, '#e6d8bf', -0.07, 0.024, 0, 0.353, 0.006, 0.218, -0.07)
-    for (let j = 0; j < 9; j++)
-      part(unit, '#bba98c', -0.16, 0.028, -0.08 + 0.018 * j, 0.123, 0.001, 0.0018, -0.07)
-    part(unit, '#294757', 0.055, 0.034, 0.025, 0.159, 0.008, 0.01, 0.88)
-    if (i % 2) {
-      part(tube, '#52605d', -0.51, 0.017, -0.23, 0.088, 0.034, 0.088, 0, 0, 0, satin)
-      part(tube, '#b68a46', -0.51, 0.186, -0.23, 0.009, 0.343, 0.009, 0, 0, 0, satin)
-      part(shade, '#b68a46', -0.49, 0.375, -0.216, 0.094, 0.091, 0.094, 0, -0.4, 0.23, satin)
-      part(dot, '#fff4bd', -0.48, 0.335, -0.2, 0.056, 0.033, 0.05, 0, 0, 0, lit)
-    }
+  const kitParts=kit(root)
+  const {part,origin,finish,plant,books,unit,round,tube,satin,lit}=kitParts
+  bedside(kitParts)
+  vanities(root,kitParts)
+  // The shared study balconies have a continuous clear writing surface.
+  // Keep a couple of books on two far ends. No identical lamps and
+  // planted pots in every pair of study rooms.
+  for(const i of [1,6]){
+    const [x,y,z,w,,r]=desks[i]
+    origin(x,y+.002,z,r)
+    books((i===1?1:-1)*(w*.5-.24),.205,0,i)
   }
-  for (const [i, [x, y, z, w, d, r]] of covers.entries()) {
-    origin(x, y, z, r)
-    const col = ['#64878a', '#527896', '#b39b76', '#7e9494'][i % 4]
-    const sign = i % 2 ? 1 : -1
-    part(round, col, sign * w * 0.27, 0.027, 0, 0.33, 0.055, 0.751, 0.02)
-    for (const dx of [-0.135, 0.135])
-      part(unit, cream, sign * w * 0.27 + dx, 0.0555, 0, 0.012, 0.002, 0.736, 0.02)
-  }
+  const cover=new T.MeshStandardMaterial({
+    map:fabric.wool,normalMap:fabric.woolN,normalScale:new T.Vector2(.22,.22),
+    color:new T.Color(1.27,1.21,1.14),roughness:.92
+  })
+  throwsAndLights({origin,part,unit,round,tube,lit,satin,cover})
   for (const [i, [x, z]] of doors.entries()) {
     const angle = Math.atan2(207.784 - x, z - 7.63)
     origin(x, 5.155, z, angle)
@@ -152,43 +166,25 @@ function suites(root) {
   finish()
 }
 function meals(root) {
-  const { part, origin, finish, plant, cup, round, unit, tube, dot, satin } = kit(root)
+  const fittings=kit(root)
+  const { part, origin, finish, plant, round, unit } = fittings
+  fittings.tray=makeTray()
+  // Reuse a fabric map already loaded for clothing, including its normals.
+  fittings.linen=new T.MeshStandardMaterial({
+    map:fabric.wool,normalMap:fabric.woolN,normalScale:new T.Vector2(.24,.24),
+    color:new T.Color(1.31,1.27,1.24),roughness:.854
+  })
+  serveHall(fittings)
+  counterArt(root)
   for (const [i, [x, y, z, w, d, r]] of tables.entries()) {
-    if (i % 8 === 1) continue
     origin(x, y + 0.001, z, r)
-    if (i % 5 === 0) plant(-0.52, 0, 0, 0.61)
-    if (i % 4 === 0) {
-      part(round, '#b0936c', 0.53, 0.052, 0.04, 0.18, 0.104, 0.115)
-      part(round, cream, 0.53, 0.11, 0.04, 0.158, 0.024, 0.092)
-      part(unit, '#fffcf0', 0.53, 0.145, 0.044, 0.086, 0.062, 0.004, 0, -0.2)
+    placeSettings(fittings,i,w,d)
+    if (i % 5 === 0) plant(-0.039, -.103, 0, 0.57)
+    else if (i % 4 === 0) {
+      part(round, '#b0936c', 0.008, 0.052, 0.023, 0.153, 0.104, 0.115)
+      part(round, cream, 0.008, 0.11, 0.023, 0.128, 0.024, 0.092)
+      part(unit, '#fffcf0', 0.008, 0.145, 0.024, 0.086, 0.062, 0.004, 0, -0.2)
     }
-    if (i % 3 === 1 || i % 4 === 2) {
-      part(round, '#5f8583', 0.01, 0.014, 0.082, 0.43, 0.026, 0.304, 0.04)
-      part(tube, cream, -0.061, 0.05, 0.088, 0.104, 0.048, 0.104, 0, 0, 0, satin)
-      part(dot, '#eedec1', -0.061, 0.071, 0.088, 0.094, 0.036, 0.094)
-      for (let j = 0; j < 9; j++)
-        part(
-          dot,
-          ['#ce7c36', '#586f34', '#d79b54'][j % 3],
-          -0.064 + 0.055 * cos(j * 2.4),
-          0.102,
-          0.092 + 0.05 * sin(j * 2.4),
-          0.022,
-          0.012,
-          0.02,
-        )
-      cup(0.116, 0.026, 0.03, cream)
-      for (let k = 0; k < 2; k++)
-        part(unit, '#623722', 0, 0.034, 0.202 + k * 0.014, 0.245, 0.008, 0.007, 0.036)
-    }
-  }
-  for (let j = 0; j < 25; j++) {
-    const x = 85.6 + 1.62 * j
-    origin(x, 0.968, -77.15 + 0.002 * (x - 85))
-    if (j % 4 === 0) plant(0, 0, 0, 0.98)
-    else
-      for (let i = 0; i < 6; i++)
-        part(tube, '#ece8db', 0, 0.017 + i * 0.021, 0, 0.127, 0.024, 0.127, 0, 0, 0, satin)
   }
   finish()
 }
@@ -233,14 +229,78 @@ export function furnishings(scene) {
     dining = new T.Group()
   scene.add(floor, hall, dining)
   const detail = labelsAndLighting(scene, kit)
+  function fixtures(name,build){
+    const group=new T.Group()
+    group.name=name
+    const parts=kit(group)
+    build(parts,group)
+    parts.finish()
+    scene.add(group)
+    return group
+  }
+  const displays=galleryWorks(fixtures)
+  const rooms=builtInRooms(fixtures)
+  const street=walkGallery(fixtures)
+  const sideline=teamGear(fixtures)
+  const garden=fixtures('Play lawn · shelter and swing',playGarden)
+  const outdoors=landmarks(fixtures)
+  const colours=fixtures('Sports gallery · pennants',houseRun)
+  const garages=parking(fixtures)
+  const stairArt=fixtures('Stairwell printmaking',stairGallery)
+  const arch=fixtures('Learning centre · stair opening',(parts,group)=>readingBay(parts,group,fabric))
+  shelfBounce(arch)
+  const academy=fixtures('Yanggu House',club)
+  clubBounce(academy)
+  const boxRoom=fixtures('Black box rig and masking',blackBox)
+  const shop=shopGlass(scene)
+  const stage=fixtures('Stage fittings',theatre)
+  projectConcert(stage)
+  const lobby=fixtures('Yungu visitor lounge',visitorLounge)
+  installExhibition(lobby)
+  const pool=fixtures('Swim hall',natatorium)
+  const kitchen=fixtures('Residence pantry',parts=>{
+    parts.wood=new T.MeshStandardMaterial({roughness:.49})
+    parts.wood.onBeforeCompile=s=>{
+      s.vertexShader='varying vec3 panel;\n'+s.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n panel=(instanceMatrix*vec4(position,1.)).xyz;')
+      s.fragmentShader='varying vec3 panel;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 n=abs(normalize(cross(dFdx(panel),dFdy(panel))));
+        vec2 p=n.y>.68?panel.xz:n.z>.68?panel.xy:panel.zy;
+        float grain=p.x+.013*sin(p.y*2.6+p.x*7.)+.012*sin(4.8*p.y+.7*p.x);
+        float fade=1.-smoothstep(.003,.024,fwidth(grain));
+        float wood=.931+.043*sin(grain*98.)+.027*sin(grain*223.+sin(p.y*8.));
+        float contact=smoothstep(5.15,5.52,panel.y);
+        diffuseColor.rgb*=mix(.945,wood,fade)*(.74+.26*contact);
+      `)
+    }
+    pantry(parts)
+  })
   suites(floor)
   meals(dining)
   lounge(hall)
   return (p) => {
     detail(p)
-    const h = residenceFloor(p)
-    floor.visible = h > 0
-    if (floor.visible) floor.position.y = (h - 1) * 3.36
+    displays(p)
+    rooms(p)
+    street(p)
+    sideline(p)
+    outdoors(p)
+    colours.visible=p.y<7 && (p.x-72)**2+(p.z+84)**2<96**2
+    garages(p)
+    garden.visible=p.x>30&&p.x<174&&p.z> -118&&p.z<18&&p.y>5.27
+    stairArt.visible=p.x<165&&p.z<1&&p.z> -235
+    arch.visible=p.x> -3&&p.x<71&&p.z> -136&&p.z< -74&&p.y>2.64&&p.y<15.38
+    academy.visible=p.x> -8&&p.x<58&&p.z> -145&&p.z< -51&&p.y>-.7&&p.y<14.95
+    boxRoom.visible=p.x>24&&p.x<91&&p.z> -142&&p.z< -54&&p.y>9.4&&p.y<20.3
+    shop.visible=p.x> -34&&p.x<49&&p.z> -135&&p.z< -54&&p.y<7&&p.y> -3
+    lobby.visible=p.x> -7&&p.x<45&&p.z> -139&&p.z< -61&&p.y<9&&p.y> -1.65
+    stage.visible=p.x>14&&p.x<74&&p.z> -133&&p.z< -90&&p.y<7
+    pool.visible=p.x>88&&p.x<197&&p.z> -65&&p.z<21&&p.y> -3&&p.y<14
+    const dy=suiteOffset(p)
+    floor.visible=dy!==null
+    kitchen.visible=floor.visible&&p.x>175&&p.z>19
+    if(floor.visible)floor.position.y=kitchen.position.y=dy
     hall.visible = p.x > 137 && p.z > 0 && p.y < 6
     dining.visible = p.x > 47 && p.x < 169 && p.z > -135 && p.z < -43 && p.y < 7
   }

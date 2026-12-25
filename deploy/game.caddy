@@ -1,0 +1,10 @@
+
+# Local game file; no HTTP login or campus assets.
+http://snow.example.com {
+	handle /connect {
+		reverse_proxy 127.0.0.1:3210
+	}
+	handle {
+		respond "Use the school game file." 404
+	}
+}

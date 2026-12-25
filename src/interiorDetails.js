@@ -1,5 +1,9 @@
 import * as T from 'three'
 import { lights } from '../map/teaching/lights.js'
+import fieldSigns from '../map/sports/prints.bin'
+import fieldPrints from '../map/sports/prints.webp'
+import campusSigns from '../map/grounds/signs.bin'
+import campusPrints from '../map/grounds/signs.webp'
 import labels from '../map/residence/labels.bin'
 import url from '../map/residence/labels.webp'
 
@@ -24,6 +28,20 @@ export function labelsAndLighting(scene, kit) {
     }),
   )
   scene.add(signs)
+  for (const [plaques,graphics] of [[campusSigns,campusPrints],[fieldSigns,fieldPrints]]) {
+  const plates = new T.InterleavedBuffer(new Float32Array(plaques.slice().buffer), 5)
+  const plateGeo = new T.BufferGeometry()
+  plateGeo.setAttribute('position', new T.InterleavedBufferAttribute(plates,3,0))
+  plateGeo.setAttribute('uv', new T.InterleavedBufferAttribute(plates,2,3))
+  const atlas = new T.TextureLoader().load(graphics)
+  atlas.colorSpace = T.SRGBColorSpace
+  atlas.anisotropy = 4
+  const notices = new T.Mesh(plateGeo, new T.MeshBasicMaterial({
+    map: atlas, alphaTest: .45, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  }))
+  notices.material.side = T.DoubleSide
+  scene.add(notices)
+  }
   const lower = new T.Group()
   const overhead = kit(lower)
   for (const [x, y, z] of lights) {

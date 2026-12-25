@@ -1,15 +1,31 @@
-import { sportLevel, inPool } from '../map/sports/levels.js'
-import { descents } from '../map/teaching/sublevel.js'
+import {arcadeFloor} from '../map/grounds/arcade.js'
+import {rainGrade} from '../map/sports/rainFloor.js'
+import {onReadingStair} from '../map/teaching/readingStair.js'
+import { bridgeTop, ringTop, onWalk } from '../map/grounds/promenade.js'
+import { locationName } from '../map/grounds/location.js'
+import { roofAt } from '../map/grounds/roofs.js'
+import { sportLevel, inPool, planHeight } from '../map/sports/levels.js'
+import { channel } from '../map/grounds/banks.js'
+import { mouth, driveFloor } from '../map/sports/ramp.js'
+import { campusDescents as descents } from '../map/teaching/sublevel.js'
 import { inTheatre, belowHall, treadLimit } from '../map/teaching/theatre.js'
 import { classrooms } from './classrooms.js'
-import { zones, tau, nearest } from './game.js'
+import {winterDestination} from './solstice.js'
+import { zones, tau } from './game.js'
 import url from './atlas.webp'
+import trackUrl from '../map/sports/plan.webp'
+const athletics=new Image()
+athletics.src=trackUrl
 import levelsURL from './levels.webp'
-import { stairways } from './stairways.js'
-import { changed, subfloor } from './terrain.js'
+import {roofPixel} from '../map/teaching/roofThresholds.js'
+import {shortSymbols} from '../map/teaching/stepMarks.js'
+import {lowSection,stairPlaces} from '../map/teaching/lowSteps.js'
+import {stairSymbols,onUpperDeck} from '../map/teaching/stairPlan.js'
+import {storeys} from '../map/teaching/stairAccess.js'
+import { changed, subfloor, parkingLevels, stack } from './terrain.js'
 import { levelPixel } from './patch.js'
 import { residenceHeights } from '../map/residence/floors.js'
-import { residenceFloor, towers } from '../map/residence/routes.js'
+import { residenceFloor } from '../map/residence/routes.js'
 const plans = new Image()
 let garagePlan
 function underground() {
@@ -20,13 +36,19 @@ function underground() {
   const ctx = canvas.getContext('2d')
   const buf = ctx.createImageData(1200, 1360),
     pixels = new Uint32Array(buf.data.buffer)
-  for (const [k, v] of subfloor) {
+  // The sports survey splices its surface into the same column as the
+  // garage. Read both sets and let the final patched column win.
+  for (const cells of [subfloor, changed]) for (const [k, v] of cells) {
     let y
     for (let j = v.length - 1; j >= 0; j--)
       if (v[j] < -3.5) {
         y = v[j]
         break
       }
+    const x=(k%1200)/4-50, z=Math.floor(k/1200)/4-250
+    if (mouth(x,z)) y=driveFloor(z)
+    // A parked car is cover measured from its bay, not a new piece of road.
+    else y=parkingLevels.get(k)??y
     if (y === undefined || y < -6.3) continue
     pixels[k] = levelPixel(v, y) === '#b7dde4e3' ? 0xe3e4ddb7 : 0xeb71602a
   }
@@ -60,8 +82,29 @@ plans.onload = () => {
         dorm[j][v * 324 + u] = colors[levelPixel(span, residenceHeights[j])] || 0
     for (let i = 0; i < levels.length; i++) {
       const key = (Math.floor(i / 2) * 1360 + z) * c.width + (i % 2) * 1200 + x
-      const threshold =
-        !i && belowHall(x / 4 - 50, z / 4 - 250) ? treadLimit(x / 4 - 50) - 0.29 : levels[i]
+      const wx=x/4-50, wz=z/4-250
+      const deck=bridgeTop(wx,wz),seat=ringTop(wx,wz)
+      const threshold = i ? levels[i] : deck??seat??(
+        mouth(wx,wz) ? driveFloor(wz) : belowHall(wx,wz) ? treadLimit(wx)-0.29 : (arcadeFloor(wx,wz)??planHeight(wx,wz,span)))
+      if (!i && deck!==undefined){
+        pixels[key]=span.some((y,j)=>j%2===1 && y>deck+.47) ? 0xe3e4ddb7 : 0xf354aee8
+        continue
+      }
+      if (!i && seat!==undefined){
+        pixels[key]=span.some((y,j)=>j%2===1 && y>seat+.42 && span[j-1]<seat+1.05) ? 0xe3e4ddb7 :
+          seat%.5<.24 ? 0xb48da790 : 0xbc94b8c8
+        continue
+      }
+      // Contrast the traversable treads with the wall, including the
+      // shallow ramp which descends along the outside of the netting.
+      if (!i && rainGrade(wx,wz)!==undefined && threshold> -1.24 && threshold< -.01) {
+        pixels[key]=levelPixel(span,threshold)==='#b7dde4e3'?0xe3e4ddb7:0xe36bbadb
+        continue
+      }
+      if (!i && channel(wx,wz)!==undefined) {
+        pixels[key]=span.some(y=>y>0) ? 0xeb71602a : 0xe3a58254
+        continue
+      }
       pixels[key] = local ? dorm[i][v * 324 + u] : colors[levelPixel(span, threshold)] || 0
     }
   }
@@ -80,7 +123,25 @@ plans.onload = () => {
   layer = c
 }
 plans.src = levelsURL
-const levels = [0, 5.8, 10.1, 14.4, 18.7]
+const levels = storeys.slice(0,-1)
+let topSheet
+// The base image ends at 5F. On the two roof terraces draw only their
+// real surface and obstacles. Generate this small crop on first visit.
+function upperDeck(){
+  if(topSheet)return topSheet
+  const canvas=document.createElement('canvas')
+  canvas.width=356
+  canvas.height=328
+  const ctx=canvas.getContext('2d')
+  const raw=ctx.createImageData(356,328),pixels=new Uint32Array(raw.data.buffer)
+  for(let v=0;v<328;v++)for(let u=0;u<356;u++){
+    const fill=roofPixel(stack(60+u/4,-88+v/4))
+    if(fill)pixels[v*356+u]=fill==='#b7dde4e3'?0xe3e4ddb7:0xeb71602a
+  }
+  ctx.putImageData(raw,0,0)
+  topSheet=canvas
+  return canvas
+}
 function levelAt(y) {
   let k = 0
   for (let i = 1; i < 5; i++) if (Math.abs(levels[i] - y) < Math.abs(levels[k] - y)) k = i
@@ -98,7 +159,7 @@ function labels(s) {
     W = 300 * s,
     H = 340 * s
   const items = []
-  for (const area of zones) {
+  for (const area of [...zones, winterDestination,...stairPlaces]) {
     const px = (area.x + 50) * s,
       py = (area.z + 250) * s
     const hw = area.name.length * size * 0.5 + 4
@@ -163,12 +224,16 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.fillText(s, x, y)
   }
   const dorm = residenceFloor(b)
-  const lower = b.y < -0.45 && !inTheatre(b) && !sportLevel(b)
-  const floor = dorm >= 0 ? dorm : levelAt(b.y)
+  const lower = b.y < -0.45 && channel(b.x,b.z)===undefined && !inTheatre(b) && !sportLevel(b)
+  const upper=onUpperDeck(b)
+  const floor = dorm >= 0 ? dorm : upper ? storeys.length-1 : levelAt(b.y)
+  const roof=roofAt(b)
+  const low=lowSection(b)
+  const atStand=low==='north'||low==='south'
   const indoor =
-    !b.flying &&
-    (dorm >= 0 ||
-      (b.y < 21 &&
+    !b.flying && !roof &&
+    (dorm >= 0 || upper ||
+      (b.y < 21.25 &&
         ((b.z < -74 && b.z > -233 && b.x > -12 && b.x < 134) ||
           (b.x > 56 && b.x < 165 && b.z < -4 && b.z >= -74))))
   const s = large ? mapSize(w, h) : R / (indoor ? 18 : 42)
@@ -184,7 +249,7 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.fill()
     txt(
       '全校地图   /   ' +
-        (sportLevel(b)
+        (roof ? roof.name : low?locationName(b):upper ? '教学楼屋面' : channel(b.x,b.z)!==undefined || onWalk(b) || rainGrade(b.x,b.z)!==undefined ? locationName(b) : sportLevel(b)
           ? inPool(b.x, b.z)
             ? '游泳馆'
             : '下沉球馆'
@@ -218,7 +283,8 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.translate((-b.x - 50) * s, (-b.z - 250) * s)
   }
   if (atlas.naturalWidth) ctx.drawImage(atlas, 0, 0, W, H)
-  if ((large || indoor) && plans.naturalWidth) {
+  if(athletics.naturalWidth && !lower) ctx.drawImage(athletics,0,166*s,110*s,168*s)
+  if ((large || indoor || atStand || rainGrade(b.x,b.z)!==undefined) && !roof && plans.naturalWidth) {
     const sheet = Math.min(floor, levels.length - 1)
     if (lower) {
       ctx.fillStyle = '#092533cf'
@@ -228,7 +294,8 @@ export function radar(ctx, g, yaw, w, h, large) {
         const foot = flight.at(-1)
         circle((foot.x + 50) * s, (foot.z + 250) * s, large ? 2.6 : 4.5, '#ffca54', '#654e2c')
       }
-    } else
+    } else if(upper)ctx.drawImage(upperDeck(),110*s,162*s,89*s,82*s)
+    else
       ctx.drawImage(layer, (sheet % 2) * 1200, Math.floor(sheet / 2) * 1360, 1200, 1360, 0, 0, W, H)
     if (dorm >= 0 && house[dorm]) {
       if (dorm > 4) {
@@ -245,10 +312,6 @@ export function radar(ctx, g, yaw, w, h, large) {
         )
         ctx.drawImage(house[dorm], 202 * s, 261 * s, 81 * s, 59 * s)
       }
-      for (const tower of towers) {
-        const [x, z] = dorm ? tower.door : tower.lobby
-        circle((x + 50) * s, (z + 250) * s, large ? 2.5 : 4.4, '#ffca54', '#654e2c')
-      }
     }
     // The openings in the glass facade are finer than the 25 cm floor
     // survey. Mark the clear doorways on the rotating plan.
@@ -260,26 +323,28 @@ export function radar(ctx, g, yaw, w, h, large) {
           ctx.fillRect((r.x + dx + 50 - 0.51) * s, (r.z + dz + 250) * s - 1.25, s * 1.02, 2.5)
         }
       }
-    if (!lower && floor < levels.length)
-      for (const stair of stairways) {
-        if (levels[floor] < stair.pts[0][2] || levels[floor] > stair.pts.at(-1)[2]) continue
-        const pts = stair.pts.filter(
-          (a) => a[2] >= levels[floor] - 0.18 && a[2] <= levels[floor] + 4.4,
-        )
-        if (!pts.length) continue
-        ctx.save()
-        ctx.lineWidth = large ? 2 : 3
-        ctx.strokeStyle = '#ffda69'
-        ctx.beginPath()
-        for (const [x, z] of pts) ctx.lineTo((x + 50) * s, (z + 250) * s)
-        ctx.stroke()
-        ctx.restore()
-      }
+    ctx.save()
+    ctx.lineJoin='round'
+    ctx.lineCap='round'
+    const marks=stairSymbols(floor,dorm,lower,onReadingStair(b))
+    for (const {id,points,down,arrival,entry,short} of marks.concat(shortSymbols(floor,dorm,lower,inTheatre(b),b.y< -5.12 && b.z> -76))){
+      // B9 already includes the old service stair on its last leg.
+      if(id==='service'&&marks.some(m=>m.id==='B9'))continue
+      const first=points[0]
+      if(!large && Math.hypot(b.x-first.x,b.z-first.z)>39)continue
+      ctx.lineWidth=large?(short?1.55:1.9):2.8
+      ctx.strokeStyle=down?'#79e8fc':arrival?'#ebbf61':'#ffda69'
+      ctx.beginPath()
+      for(const p of points)ctx.lineTo((p.x+50)*s,(p.z+250)*s)
+      ctx.stroke()
+      if(entry)circle((entry.x+50)*s,(entry.z+250)*s,large?(short?1.55:2):3.2,down?'#8beaff':'#ffda69','#153043')
+    }
+    ctx.restore()
   }
   const px = (o) => (o.x + 50) * s,
     pz = (o) => (o.z + 250) * s
   for (const p of g.bells)
-    if (!p.wait) {
+    if (!p.wait && (large || Math.abs(p.y-b.y)<2.4)) {
       ctx.save()
       ctx.translate(px(p), pz(p))
       ctx.rotate(Math.PI / 4)
@@ -300,7 +365,23 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.beginPath()
     ctx.moveTo(px(b), pz(b))
     if (pts) {
-      for (const q of pts) ctx.lineTo(px(q), pz(q))
+      for (const q of pts) {
+        if (q.air==='cross') {
+          ctx.strokeStyle='#4cf8cf'
+          ctx.lineWidth=2.7
+          ctx.stroke()
+          const prev=pts[pts.indexOf(q)-1] || b
+          ctx.beginPath()
+          ctx.moveTo(px(prev),pz(prev))
+          ctx.lineTo(px(q),pz(q))
+          ctx.setLineDash([5,4])
+          ctx.strokeStyle='#ffda69'
+          ctx.stroke()
+          ctx.setLineDash([])
+          ctx.beginPath()
+          ctx.moveTo(px(q),pz(q))
+        } else ctx.lineTo(px(q),pz(q))
+      }
     } else {
       ctx.lineTo(x, z)
       ctx.setLineDash([4, 5])
@@ -324,7 +405,7 @@ export function radar(ctx, g, yaw, w, h, large) {
         ctx.strokeStyle = '#baddea85'
         ctx.stroke()
       }
-      circle(px, py, 1.8, q.area === g.pin ? '#ffdd6a' : '#8ec7d9')
+      circle(px, py, 1.8, q.area === g.pin ? '#ffdd6a' : q.area===winterDestination?'#ffaf51':'#8ec7d9')
     }
     for (const { area, x, y, size } of places)
       txt(
@@ -332,7 +413,7 @@ export function radar(ctx, g, yaw, w, h, large) {
         x,
         y,
         size,
-        area === g.pin ? '#76edff' : area === g.area && g.rule ? '#ffdd6a' : '#e0f1fa',
+        area === g.pin ? '#76edff' : area===winterDestination?'#ffde98':area === g.area && g.rule ? '#ffdd6a' : '#e0f1fa',
       )
   }
   if (g.rule) {
@@ -372,8 +453,8 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.restore()
     if (!mini)
       txt(
-        (dorm >= 0 && dorm > 0 ? '宿舍' : nearest(b).name) +
-          (indoor && b.y >= -0.4 ? '  ·  ' + (floor + 1) + 'F' : ''),
+        locationName(b) +
+          (upper ? '  ·  RF' : indoor && b.y >= -0.4 ? '  ·  ' + (floor + 1) + 'F' : ''),
         0,
         R + 21,
         13,

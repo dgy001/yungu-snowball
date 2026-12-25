@@ -1,4 +1,5 @@
 import { residenceHeights, inResidence } from './floors.js'
+import {clipsCorner} from './vanityPlan.js'
 import { len } from '../../src/core.js'
 
 // The towers turn at different angles. The first flight has an extra landing.
@@ -7,13 +8,13 @@ export const towers = [
   {
     door: [211.96, 60.2],
     lobby: [212.22, 57.3],
-    entry: [212.14, 58.9],
+    entry: [212.12, 58.985],
     turn: [
-      [211.83, 61.86],
-      [209.15, 61.93],
-      [209.15, 62.83],
-      [211.83, 62.8],
-      [211.83, 61.86],
+      [211.91, 61.94],
+      [209.18, 61.985],
+      [209.185, 62.855],
+      [211.93, 62.75],
+      [211.91, 61.94],
     ],
   },
   {
@@ -58,7 +59,7 @@ export function localRoutes(stand, surface) {
   const layers = []
   const index = (x, z) => Math.round((x - 152) * 4) + Math.round((z - 11) * 4) * w
   const point = (i, y) => ({ x: 152 + (i % w) * 0.25, z: 11 + Math.floor(i / w) * 0.25, y })
-  const open = (x, z, y) => stand(x, z, y, 0.38) && Math.abs(surface(x, z, y + 0.36) - y) < 0.37
+  const open = (x, z, y) => (y<5||!clipsCorner(x,z)) && stand(x, z, y, 0.38) && Math.abs(surface(x, z, y + 0.36) - y) < 0.37
   function create(f) {
     const grid = new Uint8Array(w * h),
       y = residenceHeights[f]
@@ -69,6 +70,16 @@ export function localRoutes(stand, surface) {
     return { grid, prev: new Int32Array(grid.length), queue: new Int32Array(grid.length) }
   }
   function straight(a, b, y) {
+    // When shortening quarter-metre paths, reserve the X-only intermediate
+    // position used by moveAxis in each direction near slanted partitions.
+    const dx=b.x-a.x,dz=b.z-a.z
+    if(y>5&&dx&&dz&&Math.min(a.z,b.z)<59&&Math.max(a.z,b.z)>26){
+      const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.15))
+      for(let j=0;j<n;j++){
+        const x=a.x+dx*j/n,z=a.z+dz*j/n
+        if(!open(x+dx/n,z,y)||!open(x,z+dz/n,y))return false
+      }
+    }
     const steps = Math.ceil(10 * len(a, b))
     for (let i = 1; i < steps; i++)
       if (!open(a.x + ((b.x - a.x) * i) / steps, a.z + ((b.z - a.z) * i) / steps, y)) return false

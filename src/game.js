@@ -1,3 +1,5 @@
+import {throwSpacing} from '../map/teaching/roofThresholds.js'
+import {entryPoint} from '../map/grounds/starts.js'
 import { inPool, waterY } from '../map/sports/levels.js'
 import { lob, swish } from '../map/sports/hoops.js'
 // Public entry point retained for the game UI, renderer and regression tests.
@@ -29,6 +31,7 @@ function roll(seed) {
 
 export class Game {
   constructor({
+    online = false,
     club = 0,
     rule = 0,
     zone = 0,
@@ -39,6 +42,7 @@ export class Game {
     seed = Date.now() >>> 0,
     emit = () => {},
   } = {}) {
+    this.online = online
     this.rand = roll(seed)
     this.zone = zone
     this.area = zones[zone]
@@ -63,6 +67,7 @@ export class Game {
     this.bells = bells.map(([x, z]) => ({ x, z, wait: 0, y: surface(x, z) }))
     this.p = names.map((name, id) => ({
       name,
+      bot: online || id !== 0,
       id,
       hits: 0,
       team: id % this.teamCount,
@@ -174,8 +179,10 @@ export class Game {
       z = baseZ
     // Preserve the exact surface that passed the clearance test.
     let chosenHeight
-    let found = false
-    for (let j = 0; j < 110; j++) {
+    // Server decisions are constant-cost, even for upper floors. No path search in a tick.
+    const fixed = this.online
+    let found = fixed
+    for (let j = 0; !fixed && j < 110; j++) {
       if (j || !first) {
         const r = 1 + this.rand() * 4,
           q = this.rand() * tau
@@ -202,15 +209,23 @@ export class Game {
       x = cx
       z = cz
     }
-    if (first && at.arrivals && a.id) {
+    if (fixed) {
+      ;[x,z,chosenHeight] = entryPoint(this,a,baseX,baseZ,first)
+    } else if (first && at.arrivals && a.id) {
       ;[x, z] = at.arrivals[a.id - 1]
-    } else if (!this.rule && a.team) {
+    } else if (!this.online && !this.rule && a.team) {
       const spot = this.entrance(a, first)
       if (spot) ({ x, z, y: chosenHeight } = spot)
     }
     if (!a.id && first && at.start) {
       x = at.start[0]
       z = at.start[1]
+    }
+    // In practice games, AI can follow the player across the campus. Avoid
+    // random tabletop starts at fixed landmarks, keeping travelling spawns free.
+    if (!fixed && (first || this.rule) && !at.arrivals && at.level === 0 &&
+        Math.abs((chosenHeight ?? surface(x,z,at.y+1.1))-at.y)>.36) {
+      ;[x,z,chosenHeight]=entryPoint(this,a,baseX,baseZ,first)
     }
     Object.assign(a, {
       x,
@@ -225,7 +240,7 @@ export class Game {
       swimming: false,
       basketWait: 0,
       wait:
-        !this.rule && first && a.team
+        !this.online && !this.rule && first && a.team
           ? a.id === 1
             ? 0.52
             : 1.25 + a.id * 0.59 + this.rand() * 0.65
@@ -261,8 +276,8 @@ export class Game {
       vx: 0,
       vz: 0,
       theta: Math.atan2(cx - x, cz - z),
-      cool: first ? (a.id ? 1.9 + this.rand() * 1.15 : 0) : 0.42,
-      guard: first ? (a.id ? 0.28 : 2.5) : a.id ? 1.42 : 2.15,
+      cool: this.online ? (first ? 0 : 0.42) : first ? (a.id ? 1.9 + this.rand() * 1.15 : 0) : 0.42,
+      guard: this.online ? (first ? 2.5 : 2.15) : first ? (a.id ? 0.28 : 2.5) : a.id ? 1.42 : 2.15,
       arm: 0,
       grab: 0,
       recover: 0,
@@ -317,8 +332,8 @@ export class Game {
   ai(a) {
     const r = this.rand
     if (this.t < a.wait) return {}
-    const hunter = !this.rule && this.hunters.has(a.id) && !this.me.out
-    const goal = this.rule ? this.area : !this.me.out && this.me.flying ? this.me : this.pack
+    const hunter = !this.online && !this.rule && this.hunters.has(a.id) && !this.me.out
+    const goal = this.rule ? this.area : !this.online && !this.me.out && this.me.flying ? this.me : this.pack
     const reach = len(goal, a),
       gap = goal.y - a.y
     const closeRoute = (hunter || (!this.rule && reach > 14)) && reach < 26 && !clear(a, goal)
@@ -328,10 +343,12 @@ export class Game {
       const other = this.p.filter((p) => p.team !== a.team && !p.out)
       const near = this.assist(a)
       let b = near && r() < 0.56 ? near : other[Math.floor(r() * other.length)]
-      if (this.me.team !== a.team && !this.me.out && len(this.me, a) < 23 && r() < 0.09) b = this.me
-      if (b === this.me && near !== b && near && len(this.me, a) < 18 && r() < 0.6) b = near
-      if (hunter) b = this.me
-      else if (!this.rule && b === this.me && other.length > 1) b = other.find((p) => p !== this.me)
+      if (!this.online) {
+        if (this.me.team !== a.team && !this.me.out && len(this.me, a) < 23 && r() < 0.09) b = this.me
+        if (b === this.me && near !== b && near && len(this.me, a) < 18 && r() < 0.6) b = near
+        if (hunter) b = this.me
+        else if (!this.rule && b === this.me && other.length > 1) b = other.find((p) => p !== this.me)
+      }
       a.target = b
       if (b) {
         const d = len(a, b) || 1,
@@ -372,10 +389,10 @@ export class Game {
     const open =
       b &&
       !b.out &&
-      len(a, b) < (b === this.me ? 19 : 25) &&
+      len(a, b) < (!b.bot ? 19 : 25) &&
       Math.abs(b.y - a.y) < 14 &&
       clear(a, b)
-    if (open && b === this.me) {
+    if (open && !b.bot) {
       if (!a.spotted) a.react = this.t + [0.75, 0.52, 0.31][this.level] + r() * 0.26
       a.spotted = true
     } else a.spotted = false
@@ -498,8 +515,12 @@ export class Game {
     }
   }
   launch(a, b) {
-    const r = this.rand,
-      bot = !!a.id
+    this.balls.push(this.prepareThrow(a, b))
+    this.emit('toss', a)
+  }
+  // Also used on a copy of the local player for online visual prediction.
+  prepareThrow(a, b, r = this.rand) {
+    const bot = a.bot
     let x = b.x - a.x,
       z = b.z - a.z
     const d = Math.max(0.32, Math.hypot(x, z)),
@@ -515,7 +536,7 @@ export class Game {
     // A nearby challenger occasionally makes two quick throws. The second throw
     // still has its own warning, visibility check and wind-up.
     const paired =
-      bot && b === this.me && d < 12 && !a.returnShot && r() < [0.04, 0.36, 0.59][this.level]
+      bot && !b.bot && d < 12 && !a.returnShot && r() < [0.04, 0.36, 0.59][this.level]
     a.returnShot = paired
     const rapid = a.power || a.blizzard
     const quick = !bot && !a.autoAim && a.burst > 0
@@ -541,6 +562,7 @@ export class Game {
     a.toss++
     let ball = {
       owner: a,
+      bot,
       x: a.x + sin(dir) * 0.15,
       z: a.z + cos(dir) * 0.15,
       y: a.y + 0.73,
@@ -555,8 +577,7 @@ export class Game {
     if (!bot && !a.autoAim && b.hoop) lob(ball, b.hoop, step)
     ball.charged = a.charged
     a.charged = false
-    this.balls.push(ball)
-    this.emit('toss', a)
+    return ball
   }
   // The charged snowball splashes only on a direct hit. Test visibility at the
   // original contact position, before an airborne player is sent to the ground.
@@ -582,7 +603,7 @@ export class Game {
   point(a, b, save, splash = false) {
     if (a.team === b.team || a.out || b.out || b.guard > 0) return
     a.hits++
-    if (!a.id && !splash) {
+    if (!a.bot && !splash) {
       a.wave = Math.min(3, a.wave + 1)
       a.combo = a.window ? a.combo + 1 : 1
       a.window = 2.7
@@ -594,15 +615,15 @@ export class Game {
       }
     }
     const distance = Math.max(0.01, len(a, b)),
-      speed = b.id ? (splash ? 8 : 4.9) : 0.93
+      speed = b.bot ? (splash ? 8 : 4.9) : 0.93
     b.knockX = ((b.x - a.x) * speed) / distance
     b.knockZ = ((b.z - a.z) * speed) / distance
-    if (b.id && !a.id) {
+    if (b.bot && !a.bot) {
       b.stagger = 0.103
       b.aiTime = 0
     }
     b.left--
-    if (!b.id) b.regen = 3.5
+    if (!b.bot) b.regen = 3.5
     b.spark = 0.23
     this.emit('touch', b, a, save, splash)
     if (b.left > 0) return
@@ -614,7 +635,7 @@ export class Game {
     b.grab = 0
     b.wind = 0
     b.y = ground(b)
-    if (!a.id) {
+    if (!a.bot) {
       a.dash = 0
       a.chain = a.chainTime ? a.chain + 1 : 1
       a.chainTime = 4
@@ -627,14 +648,13 @@ export class Game {
     a.best = Math.max(a.best, a.streak)
     this.emit(save ? 'save' : 'point', a, b)
   }
-  avalanche() {
-    const a = this.me
+  avalanche(a = this.me) {
     if (a.out || a.wave < 3) return
     a.wave = 0
     a.guard = 0
     const affected = this.p.filter(
       (p) =>
-        p.team &&
+        p.team !== a.team &&
         !p.out &&
         !p.guard &&
         !p.boost &&
@@ -653,7 +673,41 @@ export class Game {
       }
     }
   }
-  tick(cmd = {}, dt = step) {
+  setHuman(id, human) {
+    const a = this.p[id]
+    if (!this.online || !a || a.bot === !human) return
+    a.bot = !human
+    a.wind = a.warning = a.aiTime = a.hold = 0
+    a.target = a.to = a.probe = null
+    a.returnShot = false
+  }
+  preparePlayer(me, cmd, dt) {
+    if (Number.isFinite(cmd.look)) me.look = cmd.look
+    if (!this.online && !this.rule) this.rotate()
+    if (cmd.wave) this.avalanche(me)
+    if (!me.out && me.left < this.limit) {
+      me.regen -= dt
+      if (me.regen <= 0) {
+        me.left++
+        me.regen = 1.22
+        this.emit('heal', me)
+      }
+    }
+    this.refill(me, dt)
+    if (!this.online && !this.rule && !me.out && me.y - ground(me) < 0.12 && canStand(me.x, me.z, me.y, 0.05)) {
+      this.pack = { x: me.x, z: me.z, y: me.y }
+    }
+  }
+  refill(me, dt) {
+    if (me.fill > 0) {
+      me.fill -= dt
+      if (me.fill <= 0) {
+        me.burst = Math.min(3, me.burst + 1)
+        me.fill = me.burst < 3 ? 0.64 : 0
+      }
+    }
+  }
+  tick(cmd = this.online ? new Map() : {}, dt = step) {
     if (this.done) return
     this.t += dt
     if (this.rule && this.t >= this.changeAt - 1e-7 && this.changeAt < this.time) {
@@ -665,27 +719,8 @@ export class Game {
       this.emit('shift', this.area)
     }
     const me = this.me
-    if (Number.isFinite(cmd.look)) me.look = cmd.look
-    if (!this.rule) this.rotate()
-    if (cmd.wave) this.avalanche()
-    if (!me.out && me.left < this.limit) {
-      me.regen -= dt
-      if (me.regen <= 0) {
-        me.left++
-        me.regen = 1.22
-        this.emit('heal', me)
-      }
-    }
-    if (me.fill > 0) {
-      me.fill -= dt
-      if (me.fill <= 0) {
-        me.burst = Math.min(3, me.burst + 1)
-        me.fill = me.burst < 3 ? 0.64 : 0
-      }
-    }
-    if (!this.rule && !me.out && me.y - ground(me) < 0.12 && canStand(me.x, me.z, me.y, 0.05)) {
-      this.pack = { x: me.x, z: me.z, y: me.y }
-    }
+    const input = (a) => this.online ? (cmd.get(a.id) ?? {}) : cmd
+    for (const a of this.p) if (!a.bot) this.preparePlayer(a, input(a), dt)
     for (const bell of this.bells) {
       bell.wait = Math.max(0, bell.wait - dt)
       if (!bell.wait)
@@ -698,6 +733,7 @@ export class Game {
           }
     }
     for (const a of this.p) {
+      if (a.absent) continue
       if (a.out) {
         a.out = Math.max(0, a.out - dt)
         if (!a.out) this.enter(a)
@@ -723,7 +759,7 @@ export class Game {
       ])
         a[k] = Math.max(0, a[k] - dt)
       if (!a.window) a.combo = 0
-      const m = a.id ? (a.stagger ? {} : this.ai(a)) : cmd
+      const m = a.bot ? (a.stagger ? {} : this.ai(a)) : input(a)
       physics(a, m, dt, this.emit)
       if (Math.abs(a.knockX) + Math.abs(a.knockZ) > 0.05) {
         const slices = Math.max(1, Math.ceil((Math.hypot(a.knockX, a.knockZ) * dt) / 0.135))
@@ -749,13 +785,13 @@ export class Game {
         if (to && to !== a && !to.out) {
           a.autoAim = !!m.auto
           a.to = to
-          a.wind = a.id ? 0.238 : 0
-          if (!a.id) this.launch(a, to)
-          if (a.id && to === me) {
+          a.wind = a.bot ? 0.238 : 0
+          if (!a.bot) this.launch(a, to)
+          if (a.bot && !to.bot) {
             a.warning = 0.475
             this.emit('warn', a)
           }
-          if (a.id) a.theta = Math.atan2(to.x - a.x, to.z - a.z)
+          if (a.bot) a.theta = Math.atan2(to.x - a.x, to.z - a.z)
         }
       }
     }
@@ -780,7 +816,7 @@ export class Game {
       // it cannot skip a 25 cm window cell, and show the snow at first contact.
       const parts = Math.max(
         2,
-        Math.ceil((Math.max(Math.abs(b.vx), Math.abs(b.vy), Math.abs(b.vz)) * dt) / 0.22),
+        Math.ceil((Math.max(Math.abs(b.vx), Math.abs(b.vy), Math.abs(b.vz)) * dt) / throwSpacing(b.x,b.y,b.z)),
       )
       const x = b.x,
         y = b.y,
@@ -826,6 +862,7 @@ export class Game {
         continue
       }
       if (
+        !this.online &&
         !b.passed &&
         b.owner.team &&
         !me.out &&
@@ -838,7 +875,7 @@ export class Game {
         if (p.team === b.owner.team || p.out || p.guard > 0 || p.boost > 0) continue
         const d = len(p, b)
         if (
-          d < (p.grab ? 1.14 : b.owner.id ? 0.64 : 0.71) &&
+          d < (p.grab ? 1.14 : b.bot ? 0.64 : 0.71) &&
           b.y > p.y - 0.075 &&
           b.y < p.y + (p.grab ? 1.6 : 1.17)
         ) {

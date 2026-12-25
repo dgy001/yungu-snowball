@@ -1,3 +1,5 @@
+import {eastFirst,courtStairs,southStairs,westStairs} from '../map/teaching/returnFlights.js'
+import {northEntry} from '../map/teaching/exhibitionPlan.js'
 // Walking lines through the landings of the campus survey. [east, south, elevation] in metres.
 export const stairways = [
   {
@@ -50,10 +52,10 @@ export const stairways = [
     pts: [
       [-4.5, -158.25, 0],
       [-4.5, -159.25, 0],
-      [-4.5, -163.2, 2.82],
-      [-4.5, -164.1, 2.82],
-      [-6.5, -164.1, 2.82],
-      [-6.5, -163.2, 2.82],
+      [-4.5, -163.47, 2.983],
+      [-4.5, -164.1, 2.983],
+      [-6.5, -164.1, 2.983],
+      [-6.5, -163.47, 2.983],
       [-6.5, -159.25, 5.8],
       [-6.5, -158.25, 5.8],
       [-4.5, -158.25, 5.8],
@@ -77,6 +79,7 @@ export const stairways = [
   {
     id: 'E',
     pts: [
+      ...eastFirst,
       [127, -29.25, 5.8],
       [128.5, -29.3, 5.8],
       [132.5, -29.3, 8.02],
@@ -112,20 +115,20 @@ const southTurn = (h, y, m, s) => [
   [60.5, -159.5, h],
   [60.5, -163, y],
   [60.5, -164, y],
-  [62.38, -164, y],
-  [64.61, -164, m],
+  [h===0?61.71:62.27, -164, y],
+  [h===0?65.28:64.73, -164, m],
   [66.45, -164, m],
-  [66.45, -162.1, m],
+  [66.45, h===0?-163.17:-162.29, m],
   [66.45, -159.52, s],
   [66.45, -158, s],
 ]
 const northTurn = (h, y, s) => [
   [60.72, -199.75, h],
   [62.2, -199.75, h],
-  [65.28, -199.75, y],
+  [h===10.1?65.98:65.28, -199.75, y],
   [66.77, -199.75, y],
   [66.77, -201.75, y],
-  [65.86, -201.75, y],
+  [66.16, -201.75, y],
   [61.94, -201.75, s],
   [60.72, -201.75, s],
 ]
@@ -135,8 +138,10 @@ stairways.push(
     pts: [
       ...southTurn(0, 1.93, 3.86, 5.8),
       ...southTurn(5.8, 7.55, 8.75, 10.1),
-      ...southTurn(10.1, 11.85, 13.05, 14.4),
+      ...southTurn(10.1, 11.583, 12.917, 14.4),
     ],
   },
-  { id: 'NE', pts: [...northTurn(5.8, 7.71, 10.1), ...northTurn(10.1, 12.01, 14.4)] },
+  { id: 'NE', pts: [...northEntry,...northTurn(5.8, 7.71, 10.1), ...northTurn(10.1, 12.176, 14.4)] },
 )
+
+stairways.push(courtStairs,southStairs,westStairs)

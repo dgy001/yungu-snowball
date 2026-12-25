@@ -26,6 +26,33 @@ export function synthesizer(settings) {
       tune.gain.setTargetAtTime(settings.music ? 0.1 : 0, ac.currentTime, 0.04)
     } catch {}
   }
+  let breeze=null, outside=-1, enabled=false
+  function air(p){
+    if(!ac)return
+    const near=p&&p.x>119&&p.x<142&&p.z> -113&&p.z< -79&&p.y>4.25&&p.y<8.86
+    if(!near&&!enabled)return
+    if(!breeze){
+      const b=ac.createBuffer(2,ac.sampleRate*6,ac.sampleRate)
+      for(let channel=0;channel<2;channel++){
+        let q=0
+        const a=b.getChannelData(channel)
+        for(let i=0;i<a.length;i++){
+          q=.95*q+.18*(2*Math.random()-1)
+          a[i]=q*(.69+.23*Math.sin(4*Math.PI*i/a.length+channel*.66)+.08*Math.sin(18*Math.PI*i/a.length))
+        }
+      }
+      const src=ac.createBufferSource(),f=ac.createBiquadFilter(),gain=ac.createGain()
+      f.type='lowpass';gain.gain.value=0
+      src.buffer=b;src.loop=true;src.connect(f);f.connect(gain);gain.connect(master);src.start()
+      breeze={f,gain}
+    }
+    const o=near?Math.max(0,Math.min(1,(-p.z-90.31)*.35)):0
+    const gain=near?(.041+.116*o)*Math.max(0,Math.min(1,(p.z+113)*.15,(-p.z-79)*.25,(p.x-119)*.25,(142-p.x)*.25)):0
+    if(!!near===enabled&&Math.abs(o-outside)<.012&&Math.abs(gain-breeze.lastGain)<.002)return
+    enabled=!!near;outside=o;breeze.lastGain=gain
+    breeze.f.frequency.setTargetAtTime(294+o*1650,ac.currentTime,.153)
+    breeze.gain.gain.setTargetAtTime(gain,ac.currentTime,near?.135:.035)
+  }
   function tone(f, end, dur, amp, delay = 0, type = 'sine', music = false) {
     if (!ac || !settings.sound) return
     const t = ac.currentTime + delay,
@@ -132,6 +159,20 @@ export function synthesizer(settings) {
       tone(146, 322, 0.15, 0.087)
     }
     if (k === 'stroke') rush(1200, 340, 0.24, 0.074)
+    if (k === 'pane') {
+      // Glass and mullion resonance, then snow falling off the pane.
+      tone(347,271,.23,.31*combo);tone(777,751,.31,.093*combo,.004)
+      tone(1641,1627,.35,.057*combo,.007)
+      rush(3210,385,.46*combo,.253,.007,.012)
+      rush(2200,450,.132*combo,.34,.174,.032)
+      tone(754,747,.19,.04*combo,.065)
+      for(const d of [.47,.54,.67])rush(1200,211,.108*combo,.132,d)
+    }
+    if(k==='tile'){
+      tone(149,55,.137,.2)
+      rush(1850,414,.172,.119);rush(864,255,.092,.15,.071)
+      tone(158,81,.092,.067,.057)
+    }
     if (k === 'step') {
       rush(1320, 410, 0.116, 0.16)
       rush(4100, 2360, 0.052, 0.132, 0.046)
@@ -270,5 +311,5 @@ export function synthesizer(settings) {
       next += 60 / 130 / 2
     }
   }
-  return { play, enable, music, spatial }
+  return { play, enable, music, spatial, air }
 }

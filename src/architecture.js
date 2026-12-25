@@ -92,7 +92,7 @@ export function piece({ min, max, color, finish = 'paint' }) {
     .slice(1)
     .match(/../g)
     .map((c) => parseInt(c, 16))
-  const appearance = { paint: 10, wood: 12, metal: 15, light: 11, glass: 20, stone: 16 }[finish]
+  const appearance = { paint: 10, wood: 12, metal: 15, light: 11, glass: 20, stone: 16, deck: 17 }[finish]
   const count = geo.attributes.position.count
   const colors = new Uint8Array(count * 3),
     fin = new Uint8Array(count * 4)

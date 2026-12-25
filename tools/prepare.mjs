@@ -102,3 +102,8 @@ console.log(
     models.size +
     ' custom models',
 )
+
+// Ground movement is deterministic. Resolve the 25 cm clearance tests once
+// per map edit rather than blocking the browser on every visit.
+const { compileEdges }=await import('../map/grounds/compile-edges.mjs')
+await compileEdges(all)

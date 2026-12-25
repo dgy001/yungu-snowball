@@ -1,3 +1,4 @@
+import {shadeLayer} from '../map/teaching/deckVisibility.js'
 import { waterY } from '../map/sports/levels.js'
 import * as T from 'three'
 import { tau } from './game.js'
@@ -266,6 +267,7 @@ export function splashes(scene, surfaces) {
   const v = new T.Vector3(),
     pos = new T.Vector3(),
     ray = new T.Raycaster()
+  ray.layers.enable(shadeLayer)
   const axis = new T.Vector3(0, 0, 1)
   let current = 0
   return {

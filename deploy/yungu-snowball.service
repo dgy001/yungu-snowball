@@ -1,0 +1,26 @@
+[Unit]
+Description=Yungu Snowball game
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=yungu-snowball
+StateDirectoryMode=0700
+WorkingDirectory=/srv/yungu-snowball/current
+EnvironmentFile=/srv/yungu-snowball/game.env
+EnvironmentFile=/srv/yungu-snowball/.env.signing
+EnvironmentFile=/srv/yungu-snowball/.env.admin
+ExecStart=/usr/bin/node server.cjs
+Restart=on-failure
+RestartSec=4
+MemoryMax=640M
+CPUQuota=150%
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

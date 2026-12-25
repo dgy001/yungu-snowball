@@ -1,5 +1,7 @@
 // Share only the game coordinates, never a local path. This is a developer
 // shortcut for the offline game, not player state for network matches.
+import { rainGrade } from '../map/sports/rainFloor.js'
+import { channel } from '../map/grounds/banks.js'
 import { overCellar } from '../map/teaching/sublevel.js'
 export function parseSpot(hash) {
   if (!hash.startsWith('#at=')) return null
@@ -9,7 +11,9 @@ export function parseSpot(hash) {
   if (
     x < -46 ||
     x > 245 ||
-    y < (overCellar(x, z) ? -7.25 : -0.25) ||
+    // Use the occupied layer, so a copied point under the bridge reopens
+    // on the ice while an equally low point on dry ground stays invalid.
+    y < (overCellar(x, z) ? -7.25 : Math.min(-.25, channel(x, z) ?? 0, rainGrade(x,z) ?? 0)) ||
     y > 40 ||
     z < -245 ||
     z > 86 ||

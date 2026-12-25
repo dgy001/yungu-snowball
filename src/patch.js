@@ -49,7 +49,7 @@ export function validate(p, file) {
       check(/^#[0-9a-f]{6}$/i.test(color), fail('color must be #rrggbb'))
       check(solid === undefined || typeof solid === 'boolean', fail('solid must be true or false'))
       check(
-        [undefined, 'paint', 'wood', 'metal', 'light', 'glass', 'stone'].includes(op.finish),
+        [undefined, 'paint', 'wood', 'metal', 'light', 'glass', 'stone', 'deck'].includes(op.finish),
         fail('unknown finish'),
       )
     }
@@ -77,7 +77,7 @@ export function validate(p, file) {
   }
 }
 // Update only touched 25 cm columns. The original compressed survey stays read-only.
-export function edits(ops, read) {
+export function edits(ops, read, onSpan) {
   const columns = new Map()
   for (const o of ops) {
     if (o.solid === false) continue
@@ -91,9 +91,15 @@ export function edits(ops, read) {
     for (let i = Math.ceil(x * 4 - margin); i <= Math.floor(X * 4 + margin); i++) {
       for (let j = Math.ceil(z * 4 - margin); j <= Math.floor(Z * 4 + margin); j++) {
         const key = i + 200 + (j + 1000) * 1200
+        if (onSpan) onSpan(key, low / 8, high / 8)
         const prev = columns.get(key) ?? read(i / 4, j / 4)
-        const offset = 48
-        const bits = new Uint8Array(offset + 255)
+        // New edits stop at -6 m, but the *existing* lower survey
+        // reaches -7.25 m. A negative TypedArray.fill start counts back
+        // from the end and silently loses a wall when editing upstairs.
+        // Size the scratch space from the whole ordered column.
+        const offset = Math.max(48, -low, -Math.round((prev[0] ?? 0) * 8))
+        const last = Math.max(254, high, Math.round((prev.at(-1) ?? 0) * 8))
+        const bits = new Uint8Array(offset + last + 1)
         for (let k = 0; k < prev.length; k += 2)
           bits.fill(1, offset + Math.round(prev[k] * 8), offset + 1 + Math.round(prev[k + 1] * 8))
         bits.fill(cut ? 0 : 1, offset + low, offset + 1 + high)
@@ -118,6 +124,11 @@ export function levelPixel(span, level) {
     return false
   }
   if (intersects(y + 0.5, y + 1.125)) return '#b7dde4e3'
-  if (intersects(y - 0.25, y + 0.25) && (level || intersects(y + 1.375, y + 8))) return '#2a6071eb'
+  // Separate low seats can round to 3/8 rather than 4/8 above a floor.
+  // Only count a raised slab, not a continuous rise from the floor itself.
+  // This is a map projection; never pad the physical chair or the floor.
+  if (level > 0) for (let i = 0; i < span.length; i += 2)
+    if (span[i] >= y + .25 && span[i+1] === y + .375) return '#b7dde4e3'
+  if (intersects(y - 0.25, y + 0.25) && (level || intersects(y + 1.375, y + 8) || (!y && span.includes(9.625)))) return '#2a6071eb'
   return null
 }

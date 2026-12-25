@@ -5,8 +5,10 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "npm run check && node test.mjs",
+    "test:rooms": "node --test tests/packaged.mjs",
     "check": "node tools/prepare.mjs && node --test tests/*.test.mjs",
-    "dev": "node tools/dev.mjs"
+    "dev": "node tools/dev.mjs",
+    "release": "node build.mjs --online && node deploy/bundle.mjs"
   },
   "type": "module",
   "dependencies": {
@@ -14,7 +16,8 @@
     "@fontsource/outfit": "^5.3.1",
     "esbuild": "^0.28.2",
     "lucide": "^1.91.0",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.3"
   },
   "private": true
 }

@@ -4,6 +4,21 @@
 
 [下载试玩](https://github.com/dgy001/yungu-snowball/releases/latest) · [认领任务](https://github.com/dgy001/yungu-snowball/issues) · [操作说明](docs/PLAY.md) · [修地图教程](docs/MAP.md) · [协作约定](AGENTS.md)
 
+## R27 精细地图与冬日光影版 (v0.3.0-r27)
+
+当前 `main` 已更新至 **R27 终版**（2026-12-25）：
+
+- **全校建筑与室外修正**：同步 `skyField` 天空场烘焙、教学楼/宿舍立面与窗墙反光修正、地面与草地雪覆盖调整、家具投射阴影与 `±18 m` 紧阴影视锥。
+- **冬日光影统一**：完整保留原版教室 `map/teaching/winterLight.js`（11,652 字节，逐字节未改），并在 `src/lens.js` 的 `campusAtmosphere()` 中以一致的影调曲线、太阳阴影采样、室内柔化 SSR 与 12 步体积光束让全校光影与课间教室自然衔接。
+- **性能**：21 机位实测平均 **`16.80 ms`**（中位数 `16.70 ms`、最大 `17.80 ms`，约 60 FPS；对比 R26 `24.89 ms`、skyA27 `28.58 ms`）。实测构建结果见 [docs/R27-BENCHMARKS.json](docs/R27-BENCHMARKS.json)，进度与交接记录见 [docs/R27-PROGRESS.md](docs/R27-PROGRESS.md) 和 [docs/R27-NOTES.md](docs/R27-NOTES.md)。
+- **联机与部署**：包含 R7.2 联机服务端、管理端与局域网打包脚本（见 [deploy/README.md](deploy/README.md)、[docs/R7.2.md](docs/R7.2.md)）。仓库已移除线上服务器 IP 与固定公钥 `deploy/snow.pub`；离线单机 `npm run build` 无需任何密钥。
+- **Release 完整归档附件（`v0.3.0-r27`）**：
+  - `index.html` — 精细地图版可玩单文件（~120 MiB，超过 Git 单文件 100 MiB 上限，随 Release 分发）
+  - `yungu-snowball-v0.3.0-r27-source.zip` — 与本仓库 `v0.3.0-r27` 一致的源码归档
+  - `yungu-campus-ygmodel-baseline.zip` — 校园原始提取模型 `ygmodel`（469 文件）与空间门位核查表
+  - `yungu-snowball-v0.3.0-r27-audit-and-cocreation.zip` — 三源核对/实机对照 HTML、第一轮共创包、对比图、证据与 R27 测试日志
+  - `yungu-snowball-recruitment-videos.zip` — 共建招募宣传视频（原版与群发版）
+
 ## 校园复原版
 
 本分支新增宿舍、剧场、泳馆和地库等区域，提供 31 个开局地点。按原模型修复食堂入口、宿舍两端和教学街。18 间教室恢复两端的门，走廊和露台都能通行。室内篮球馆低于走廊 1 米，可瞄准篮圈按 F 触发暴雪连投。游泳馆支持入水和上岸。查看[室内实机对照与验收范围](docs/RESTORATION.md)。要试玩本分支，请打开随附的单文件 HTML，或从本份源码运行 `npm ci` 和 `npm run build`。上方的 Release 链接指向线上已发布版本，可能与本分支不同。

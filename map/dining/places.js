@@ -1,3 +1,4 @@
+import {offsetAt} from './entryClearance.js'
 export const tables = [
   [85.741, 0.763, -85.516, 1.641, 0.74, -1.569],
   [85.748, 0.763, -88.966, 1.641, 0.74, -1.569],
@@ -88,3 +89,4 @@ export const tables = [
   [126.447, 0.763, -88.887, 1.641, 0.74, -1.569],
   [126.457, 0.763, -93.687, 1.641, 0.74, -1.569]
 ]
+for(const row of tables)row[0]+=offsetAt(row[0],row[2])

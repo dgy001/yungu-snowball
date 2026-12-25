@@ -1,0 +1,11 @@
+
+# yungu-snowball: HTTP only for ACME validation and HTTPS redirects
+http://snow.example.com {
+	handle /.well-known/acme-challenge/* {
+		root * /srv/caddy/pki/snow/webroot
+		file_server
+	}
+	handle {
+		redir https://snow.example.com{uri} 308
+	}
+}

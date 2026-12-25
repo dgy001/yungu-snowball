@@ -66,6 +66,12 @@ walk.p = walk.p.slice(0, 1)
 let maxHeight = 0
 for (const [x, z] of [
   [-8, -13],
+  // The original west goal sits across x=-8. Keep both endpoints and
+  // walk around the outside post instead of walking through the net.
+  [-8, -32],
+  [-9.75, -34],
+  [-9.75, -37],
+  [-8, -39],
   [-8, -96],
   [-1, -104],
   [-1, -182],
@@ -378,7 +384,8 @@ for (const p of [
     [48, -182],
     [44, -178],
   ],
-  [[36, -26], [57, -26], [57, -81], ...throughGallery, ...intoDining, [82, -81]],
+  // The original tree bed beside the east straight crosses z=-26 at x=44.
+  [[36, -26], [46, -29], [52, -27], [57, -26], [57, -81], ...throughGallery, ...intoDining, [82, -81]],
   [
     [-4.5, -144],
     [-1, -149],

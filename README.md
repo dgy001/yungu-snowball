@@ -4,9 +4,15 @@
 
 [下载试玩](https://github.com/dgy001/yungu-snowball/releases/latest) · [认领任务](https://github.com/dgy001/yungu-snowball/issues) · [操作说明](docs/PLAY.md) · [修地图教程](docs/MAP.md) · [协作约定](AGENTS.md)
 
-## R27 精细地图与冬日光影版 (v0.3.0-r27)
+## 校园地图修复版
 
-当前 `main` 已更新至 **R27 终版**（2026-12-25）：
+本地构建基于 [main · 20ce548](https://github.com/dgy001/yungu-snowball/commit/20ce5482c3def4587f8808be3905cdddcf474c86)。运行 `npm ci` 和 `npm run build`，用 Chrome 打开 `dist/index.html`。进入游戏后按 **M**，可以在 50 个地点间导航。试着从「中心广场」去「四季庭院」，过桥后到同一坐标的二楼「天空之城」。
+
+[同机位对照、验证结果和资料边界](docs/CAMPUS-REPAIR.md) · [地图操作](docs/PLAY.md#全校地图) · [补丁开发](docs/MAP.md)
+
+## R27 原版发行记录 (v0.3.0-r27)
+
+下列性能数据和下载附件对应 **R27 终版**（2026-12-25）。
 
 - **全校建筑与室外修正**：同步 `skyField` 天空场烘焙、教学楼/宿舍立面与窗墙反光修正、地面与草地雪覆盖调整、家具投射阴影与 `±18 m` 紧阴影视锥。
 - **冬日光影统一**：完整保留原版教室 `map/teaching/winterLight.js`（11,652 字节，逐字节未改），并在 `src/lens.js` 的 `campusAtmosphere()` 中以一致的影调曲线、太阳阴影采样、室内柔化 SSR 与 12 步体积光束让全校光影与课间教室自然衔接。

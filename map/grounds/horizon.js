@@ -1,7 +1,8 @@
+import { retainLandscape } from './outerRoads.js'
 import * as T from 'three'
 import file from './skyline.bin'
 
-// Paving, kerbs, road paint, lamp assemblies, the five background blocks
+// Paving, kerbs, road paint, lamp assemblies, the retained background blocks
 // and the eleven separate hill meshes are kept in the coordinates of the model.
 // These are outside the pitch. Moving the camera does not move the horizon.
 const palette = {
@@ -20,8 +21,13 @@ export async function horizon(scene, grain, dusk) {
     const count=view.getUint32(offset+4,true)*3
     if (!palette[id]) throw Error('Unknown landscape surface '+id)
     const p=new Float32Array(raw,offset+8,count*3)
-    blocks.push({id,p,count})
-    size+=count
+    // Snow and both branches now share the same shoreline. The archived
+    // channel, its green side faces and the former far-bank walk overlap it.
+    if(id!==864 && id!==881){
+      const keep=retainLandscape(id,p)
+      blocks.push({id,p:keep,count:keep.length/3})
+      size+=keep.length/3
+    }
     offset+=8+count*12
   }
   const geometry = new T.BufferGeometry(), xyz=new Float32Array(size*3),

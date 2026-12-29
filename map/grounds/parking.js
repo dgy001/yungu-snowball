@@ -35,17 +35,17 @@ function garageInk({ink}){
       g.fillStyle=blue;g.fillRect(0,0,648,123)
       g.fillStyle=north?'#e2a42c':'#12958f';g.fillRect(4,4,122,115)
       text(g,'B1',65,90,77,white,800,'center')
-      text(g,north?'北区':'球馆',152,83,57,white,700)
-      text(g,north?'NORTH':'SPORTS',302,85,51,white,700)
+      text(g,north?'教学':'球馆',152,83,57,white,700)
+      text(g,north?'ACADEMIC':'SPORTS',302,85,north?38:51,white,700)
       text(g,'P',582,94,83,white,700,'center')
       g.lineWidth=5;g.strokeStyle=white;g.strokeRect(540,18,85,87)
     })
     for(let i=0;i<piers[north?0:1].length;i++){
-      const tag=(north?'N':'S')+String(i+1).padStart(2,'0')
+      const tag=(north?'T':'S')+String(i+1).padStart(2,'0')
       ink(tag,126,182,g=>{
         const c=north?'#b4631d':'#066974'
         g.fillStyle=c;g.fillRect(0,0,126,182)
-        text(g,north?'北 区':'球 馆',63,42,24,white,600,'center')
+        text(g,north?'教 学':'球 馆',63,42,24,white,600,'center')
         line(g,white,1.5,16,57,110,57)
         text(g,tag,63,114,50,white,800,'center',108)
         text(g,'B1',63,157,25,white,700,'center')
@@ -74,7 +74,7 @@ export function parking(fixtures){
     }
     vehicles(kit,group,signs,fleet.filter(v=>v.y===h))
     for(const [j,[x,z,w=.8]]of row.entries()){
-      const tag=(i?'S':'N')+String(j+1).padStart(2,'0')
+      const tag=(i?'S':'T')+String(j+1).padStart(2,'0')
       origin(x,h,z,.00195)
       const d=w+.009
       for(const [c,y,v]of [[colour,1.492,1.022],[colour,.872,.047],['#333b43',.127,.25]]){

@@ -41,7 +41,14 @@ test('the 49 measured bridge sections, the underpass and plaza tiers are distinc
     walk(curve,sprint)
     walk(curve.slice().reverse(),sprint)
   }
-  const a={x:120.75,z:-231,y:-.732},b={x:120.75,z:-222,y:-.732}
+  const a={x:77,z:-271,y:-.78},b={x:88,z:-271,y:-.78}
+  // The old crossing, now open water, must still be traversable. No
+  // invisible railing, floating deck, or forced detour to the new bridge.
+  const oldA={x:120.75,z:-231,y:-.732},oldB={x:120.75,z:-222,y:-.732}
+  assert.equal(locationName(oldA),'滨河冰面')
+  assert.equal(trail(oldA,oldB)?.length,1)
+  pair(oldA,oldB)
+  assert.ok(!blocked(120.75,1.38,-226.25))
   assert.equal(locationName(a),'滨河冰面')
   assert.equal(trail(a,b)?.length,1)
   pair(a,b)
@@ -51,7 +58,9 @@ test('the 49 measured bridge sections, the underpass and plaza tiers are distinc
   assert.equal(trail(c,d)?.length,1)
   assert.equal(locationName(d),'中心广场')
   pair(c,d)
-  assert.ok(blocked(120.75,1.38,-226.25))
+  assert.ok(blocked(82,1.35,-271))
+  assert.ok(!blocked(82,.10,-271))
+  assert.ok(!blocked(82,2.23,-271))
   assert.ok(!blocked(120.75,.10,-226.25))
   assert.ok(!blocked(120.75,2.23,-226.25))
 })

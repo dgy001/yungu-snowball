@@ -2,8 +2,8 @@ import {residenceHeights} from './floors.js'
 // Centres and outward normals of the two Playable_Elevators door pairs.
 // Land outside the steel sill, on the floor shared with the stair landing.
 export const banks=[
- {name:'东侧电梯',x:207.96,z:61.54,angle:-1.591},
- {name:'西侧电梯',x:163.7,z:38.676,angle:-.619}
+ {name:'西侧电梯',x:207.96,z:61.54,angle:-1.591},
+ {name:'东侧电梯',x:163.7,z:38.676,angle:-.619}
 ]
 export function landing(bank,floor){
  const {x,z,angle}=banks[bank]

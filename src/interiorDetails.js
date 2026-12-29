@@ -1,3 +1,5 @@
+import { sharpenSigns } from '../map/residence/transoms.js'
+import { aisleLights } from '../map/teaching/aisleSteps.js'
 import * as T from 'three'
 import { lights } from '../map/teaching/lights.js'
 import fieldSigns from '../map/sports/prints.bin'
@@ -10,7 +12,7 @@ import url from '../map/residence/labels.webp'
 // Decals retain the UVs and orientation of the photographed faces. The two
 // transom signs are redrawn at reading resolution from the source stills.
 export function labelsAndLighting(scene, kit) {
-  const tex = new T.TextureLoader().load(url)
+  const tex = new T.TextureLoader().load(url,map=>sharpenSigns(map,buffer.array))
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 8
   const g = new T.BufferGeometry()
@@ -53,7 +55,7 @@ export function labelsAndLighting(scene, kit) {
   scene.add(lower)
   const room = new T.Group()
   scene.add(room)
-  const { origin, part, tube, finish, lit, satin } = kit(room)
+  const { origin, part, tube, unit, finish, lit, satin } = kit(room)
   // Warm recessed fittings on the acoustic ceiling. Keep the rig in a
   // separate batch so it costs nothing when outside the theatre.
   const rims = [],
@@ -68,8 +70,27 @@ export function labelsAndLighting(scene, kit) {
       part(tube, '#443831', 0, 0, 0, 0.135, 0.13, 0.135, 0, 0, 0, satin)
       part(tube, '#fff6d9', 0, -0.071, 0, 0.108, 0.022, 0.108, 0, 0, 0, lit)
       rims.push(x, y - 0.09, z)
-      bulbs.push(1, 0.827, 0.59)
+      bulbs.push(1.32, 0.959, 0.596)
     }
+  // Warm pin lights on the outer end of each real pair of half steps.
+  for(const {x,y,z}of aisleLights){
+    origin(x,y,z)
+    part(unit,'#56493a',0,0,0,.09,.074,.186)
+    part(unit,'#ffdf9c',-.048,0,0,.013,.052,.146,0,0,0,lit)
+    rims.push(x-.056,y,z)
+    bulbs.push(.955,.542,.246)
+  }
+  for(let i=0;i<36;i++){
+    origin(31.86+i*.209,5.574,-110.317)
+    part(unit,'#90623e',0,0,0,.059,.088,11.99)
+  }
+  for(let i=0;i<7;i++){
+    const z=-110.32+(i-3)*2.47
+    origin(59.12,5.268,z)
+    part(tube,'#fff2ce',0,0,0,.107,.09,.107,0,0,0,lit)
+    rims.push(59.12,5.214,z)
+    bulbs.push(1,.734,.431)
+  }
   finish()
   const glow = document.createElement('canvas')
   glow.width = glow.height = 128
@@ -94,7 +115,7 @@ export function labelsAndLighting(scene, kit) {
       halo,
       new T.PointsMaterial({
         vertexColors: true,
-        size: 2.65,
+        size: 3.42,
         transparent: true,
         opacity: 0.79,
         depthWrite: false,

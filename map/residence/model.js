@@ -1,3 +1,4 @@
+import {swingGroundDoors} from '../grounds/groundDoors.js'
 import {registerEnvelope} from '../grounds/envelopes.js'
 import {northStop} from '../teaching/northMesh.js'
 import {towerCoordinates} from './treadSurface.js'
@@ -31,7 +32,8 @@ import hall from '../teaching/auditorium.bin'
 import { auditorium } from '../teaching/superseded.js'
 import gym from '../sports/indoor.bin'
 import courts from '../sports/rain.bin'
-import { deckCoordinates } from '../grounds/footbridge.js'
+import {fitEntry} from '../grounds/bridgeEntry.js'
+import { placeBoardwalk,oldApron } from '../grounds/footbridge.js'
 import boardwalk from '../grounds/boardwalk.bin'
 import finishes from '../grounds/finishes.bin'
 import landscape from '../grounds/grounds.bin'
@@ -166,13 +168,15 @@ async function unpack(root, bytes) {
       position[n] = center[n % 3] + data.getInt16(ptr, true) * (flags & 16 ? 0.005 : 0.001)
       ptr += 2
     }
+    if(bytes===stadium||bytes===rooms)swingGroundDoors(position,i,bytes===stadium)
     let kept=0,hasStair=false
     for (let n = 0; n < count; n++) {
       const r = byte(),
         g = byte(),
         b = byte(),
         finish = byte()
-      if(bytes===lower && finish===15 && northStop(position,9*n)){
+      if((bytes===lower && finish===15 && northStop(position,9*n)) ||
+         (bytes===boardwalk && finish===12 && oldApron(position,9*n))){
         ptr+=3
         continue
       }
@@ -198,6 +202,8 @@ async function unpack(root, bytes) {
       kept++
     }
     if(!kept)continue
+    if((bytes===landscape&&i===45)||(bytes===finishes&&i===58)||
+       (bytes===edges&&(i===35||i===36||i===41)))fitEntry(position,color,true)
     geometry.setAttribute('position', new T.BufferAttribute(position.subarray(0,kept*9), 3))
     geometry.setAttribute('color', new T.BufferAttribute(color.subarray(0,kept*9), 3, true))
     if(hasStair){
@@ -212,7 +218,7 @@ async function unpack(root, bytes) {
       const uv=aisleCoordinates(position,surface)
       if(uv)geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
     }
-    if(bytes===boardwalk)geometry.setAttribute('uv',new T.BufferAttribute(deckCoordinates(position,surface),2))
+    if(bytes===boardwalk)geometry.setAttribute('uv',new T.BufferAttribute(placeBoardwalk(position.subarray(0,kept*9),surface,color),2))
     geometry.setAttribute('_finish', new T.BufferAttribute(surface.subarray(0,kept*12), 4, true))
     geometry.computeBoundingBox()
     geometry.computeVertexNormals()

@@ -9,8 +9,8 @@ export const infill=[]
 function space(list,f,i,name,rect,items) {
   list.push([f,i,name,rect,items])
 }
-function work(f,i,rect,items,name='办公区'){space(changes,f,i,name,rect,items)}
-function fill(f,i,rect,items,name='研讨区'){space(infill,f,i,name,rect,items)}
+function work(f,i,rect,items,name='共享工位'){space(changes,f,i,name,rect,items)}
+function fill(f,i,rect,items,name='讨论座'){space(infill,f,i,name,rect,items)}
 
 // West row of small, individually accessed rooms. Window at the west end.
 // Leave a continuous entry lane past the desks. These bays are only 4.2 m wide.
@@ -22,12 +22,12 @@ for(const [j,i] of [20,21,22,24,25,26,27].entries()){
       ['settee',-7.37,z,0],['tea',-6.18,z,0],
       ['lounge',-6.34,z-1.27,1],['lounge',-6.34,z+1.26,3],
       ['library',-4.16,z+1.69,3],['console',-4.14,z-1.69,1],
-    ],'教师研讨区')
+    ],'讨论座')
   }else{
     const s=j%2?1:-1
     work(1,i,rect,[
       ['island',-6.33,z+.22*s,0],['library',-4.4,z-s*1.675,s===1?1:3],
-      [j%2?'copier':'console',(i===22||i===27)?-5.14:-4.13,z+1.596*s,s===1?3:1],
+      [j%2?'bookCart':'console',(i===22||i===27)?-5.14:-4.13,z+1.596*s,s===1?3:1],
     ])
   }
 }
@@ -66,7 +66,7 @@ for(const [i,x,s] of [[32,19.04,-1],[33,23.58,1]]){
     ['settee',x,-103.727,1],['tea',x,-102.369,1],
     ['lounge',x-1.38,-102.223,0],['lounge',x+1.38,-102.223,2],
     ['console',x,-98.474,3],
-  ],'教师研讨区')
+  ],'讨论座')
 }
 work(3,160,[25.91,-112.69,33.98,-98.17],[
   ...[27.75,31.97].flatMap(x=>[-110.024,-107.85,-103.26,-101.06].filter(z=>x>30||z< -102).map(z=>['island',x,z,0])),
@@ -80,7 +80,7 @@ work(3,160,[25.91,-112.69,33.98,-98.17],[
 // with a deep reveal. The western entrance serves both sides of the corridor.
 fill(0,201,[75.67,-165.33,80.89,-161.14],[
   ['island',78.24,-163.48,0],['library',80.51,-162.63,2],['copier',76.703,-164.92,1],
-],'办公区')
+],'共享工位')
 fill(0,202,[77.8,-158.84,84.49,-154.15],[
   ['study',81.57,-156.43,0],['console',81.89,-154.527,3],
   ['library',80.77,-158.55,1],['presentation',83.97,-156.53,0],
@@ -96,41 +96,47 @@ for(let f=1;f<=3;f++){
 fill(1,203,[4.58,-108.02,12.98,-104.894],[
   ['conference',8.48,-106.765,1],['presentation',11.042,-106.433,0],
   ['console',5.402,-106.48,0],
-],'教师研讨区')
+],'讨论座')
 for(const f of [2]){
   // Glazed side rooms between the two larger western studios.
   fill(f,203,[4.58,-108.02,12.98,-104.894],[
     ['island',6.458,-105.971,0],['island',9.075,-105.971,0],['library',5.112,-106.433,0],
     ['console',11.32,-105.172,3],
-  ],'办公区')
+  ],'共享工位')
 }
 fill(2,204,[-7.8,-216.265,-4.02,-213.73],[
   ['console',-6.21,-215.922,1],['library',-4.525,-214.916,2],
-],'资料区')
+],'书柜区')
 fill(2,205,[-2.67,-216.226,.68,-212],[
   ['console',-.924,-215.94,1],['library',.34,-213.976,2],
   ['lounge',-1.75,-214.903,0],['lounge',-.538,-214.933,2],
 ],'阅读区')
+// The three rooms on 4F have different depths despite matching desks.
+const fourthFloorBays={
+  206:[72,-123.07,75.71,-117.58],
+  207:[72.06,-103.72,75.67,-97.91],
+  208:[72.01,-128.92,75.71,-123.41],
+}
 for(const [f,z] of [[2,-120.38],[2,-101.12],[3,-120.38],[3,-101.12],[3,-126.02]]){
   const i=z< -124?208:z< -113?206:207
-  fill(f,i,[72.139,z-2.46,75.711,z+2.46],[
+  fill(f,i,f===3?fourthFloorBays[i]:[72.139,z-2.46,75.711,z+2.46],[
     ['island',74.057,z+(i===207?.23:-.43),1],['library',74.045,z+(i===208?-2.11:i===207?-2.14:2.12),i===206?3:1],
-  ],'办公区')
+  ],'共享工位')
 }
 for(const f of [2,3])sideSpace(infill,f,209)
 for(const f of [2,4]){
   fill(f,210,[109.15,-21.95,112.153,-13.23],[
     ['console',111.84,-17.27,2],['library',109.526,f===2?-19.517:-18.56,0],
     ['library',109.526,f===2?-17.565:-16.59,0],['console',111.843,-15.305,2],
-  ],'资料区')
+  ],'书柜区')
 }
 // Second pass. Keep open stair landings, ramps and rear service doors clear.
 fill(0,211,[79.84,-106.57,84.47,-103.08],[
   ['island',82.655,-104.79,0],['library',81.157,-106.293,1],
   ['console',81.044,-103.324,3],
-],'办公区')
+],'共享工位')
 // The former low cupboard covered the only opening into the side room.
-work(0,44,[8.92,-157.012,13.64,-151.87],[
+work(0,44,[8.76,-157.09,13.64,-151.87],[
   ['island',11.924,-155.841,0],['console',10.26,-152.303,3],
   ['library',9.277,-154.162,0],['copier',9.751,-156.813,1],
 ])
@@ -142,19 +148,19 @@ fill(0,214,[8.87,-151.58,13.41,-148.54],[
 fill(1,211,[61.778,-208.38,65.35,-203.19],[
   ['library',62.135,-206.79,0],['library',62.135,-204.79,0],
   ['island',63.79,-204.69,1],['copier',64.926,-206.447,2],
-],'办公区')
+],'共享工位')
 fill(1,215,[58.739,-208.4,61.633,-203.95],[
   ['library',59.099,-205.78,0],['console',61.292,-205.275,2],['copier',59.62,-207.186,1],
-],'资料区')
+],'书柜区')
 // Three solid walls, a wide opening to the school gallery on the west.
 fill(1,212,[76.18,-118.326,84.416,-115.118],[
   ['upright',80.201,-117.527,1],['settee',82.45,-117.865,1],
   ['library',84.106,-116.673,2],['console',77.775,-117.978,1],
-],'音乐角')
+],'钢琴角')
 fill(1,213,[22.663,-108.42,25.562,-100.923],[
   ['library',22.93,-104.103,0],['library',22.93,-106.065,0],
   ['copier',23.03,-102.154,0],['console',25.257,-104.168,2],['console',24.21,-108.112,1],
-],'资料区')
+],'书柜区')
 fill(2,212,[59.393,-101.329,67.866,-98.362],[
   ['settee',60.134,-99.764,0],['tea',61.265,-99.764,0],['lounge',62.389,-99.645,2],
   ['library',64.758,-98.562,3],['library',66.737,-98.685,3],
@@ -164,18 +170,18 @@ fill(2,212,[59.393,-101.329,67.866,-98.362],[
 fill(3,211,[72.025,-148.167,75.694,-142.947],[
   ['group',73.671,-145.27,1],['presentation',73.821,-143.322,1],
   ['library',75.412,-146.726,2],['console',75.39,-144.651,2],
-],'研讨区')
+],'讨论座')
 // Smaller rooms revealed by the second scan. No timetable or room number
 // assumed. Preserve the west entrance in the archives and the full central
 // aisle linking all three doors in the gallery.
 fill(0,221,[.48,-211.12,4.292,-208.29],[
   ['library',1.478,-210.89,1],['library',3.398,-210.884,1],
   ['console',4.056,-209.604,2],['copier',.843,-209.815,0],
-],'资料区')
+],'书柜区')
 fill(0,222,[.48,-207.922,4.294,-205.623],[
   ['library',2.014,-207.72,1],['library',4.073,-206.785,2],
   ['copier',3.39,-207.575,1],
-],'资料区')
+],'书柜区')
 fill(0,223,[61.98,-217.574,70.085,-214.522],[
   ['library',63.74,-217.382,1],['library',65.702,-217.379,1],
   ['settee',68.263,-217.146,1],['console',63.369,-214.755,3],
@@ -196,9 +202,18 @@ fill(2,225,[67.408,-32.08,72.472,-28.88],[
   ['library',67.615,-30.419,0],['library',69.338,-31.884,1],
   ['console',71.48,-31.846,1],['copier',68.443,-29.153,3],
   ['console',69.789,-29.065,3],
-],'资料区')
+],'书柜区')
 infill.push(...sideRooms)
 export const roomUses=new Map(changes.map(a=>[a[0]*1000+a[1],a]))
+// Distinguish provisional layouts from verified room numbers. Test the
+// actual footprint on this storey, not the closest desk or an internal id.
+const byStorey=Array.from({length:5},()=>[])
+for(const row of [...changes,...infill])byStorey[row[0]].push(row)
+export function estimatedLayout({x,y,z}){
+  const floor=y<1.58?0:Math.round((y-1.5)/4.3)
+  if(Math.abs(y-(floor?1.5+4.3*floor:0))>=1.58)return
+  return byStorey[floor]?.find(([,,,[a,b,c,d]])=>x>=a&&x<=c&&z>=b&&z<=d)
+}
 export const actualRooms=rows=>rows.map(([f,i,r,y,items])=>{
   const side=sideBays.get(1000*f+i)
   if(side)return [f,i,'side',y,[...items.filter(a=>a[0]==='light'),...side.items]]

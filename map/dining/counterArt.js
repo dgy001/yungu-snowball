@@ -6,11 +6,12 @@ import {windows,specials} from './servingPlan.js'
 // One screen per fitted bay. Keep the school's blue numbered boards and
 // four food illustrations, with no leftover screen on either open end.
 export const displays=specials.map(i=>windows[i].x)
+const height=2370
 const ink='#f9ebca'
 function artwork(){
   const img=document.createElement('canvas')
   img.width=1536
-  img.height=2152
+  img.height=height
   const c=img.getContext('2d')
   const disc=(x,y,a,b,k,r=0)=>{
     c.fillStyle=k
@@ -145,6 +146,26 @@ function artwork(){
     title('Serving Counter No. '+(i+1),256,220,18,'#f0f6ff',500)
     c.restore()
   }
+  // A small face on the centre white pier, in the unused strip of
+  // the 2D sign atlas. It is a fixture, independent of match time.
+  c.save()
+  c.translate(1400,2255)
+  disc(0,0,100,100,'#6d7375')
+  disc(0,0,94,94,'#f6f6f1')
+  for(let k=0;k<60;k++){
+    c.rotate(Math.PI/30)
+    c.fillStyle='#2c373d'
+    c.fillRect(k%5?-1:-2,74, k%5?2:4,k%5?6:14)
+  }
+  c.lineCap='round'
+  for(const [angle,len,w] of [[1.85,48,6],[3.176,66,4]]){
+    c.save()
+    c.rotate(angle);c.lineWidth=w;c.strokeStyle='#283538'
+    c.beginPath();c.moveTo(0,5);c.lineTo(0,-len);c.stroke()
+    c.restore()
+  }
+  disc(0,0,6,6,'#97533b')
+  c.restore()
   return img
 }
 export function screenFaces(rect){
@@ -165,11 +186,13 @@ export function counterArt(group){
     const n=xyz.length/3
     for(const [s,r]of [[0,1],[1,1],[1,0],[0,0]]){
       xyz.push(x+nz*(s-.5)*w,y+(r-.5)*h,z-nx*(s-.5)*w)
-      uv.push((l+2+(a-4)*s)/1536,1-(t+2+(b-4)*(1-r))/2152)
+      uv.push((l+2+(a-4)*s)/1536,1-(t+2+(b-4)*(1-r))/height)
     }
     ix.push(n,n+2,n+1,n,n+3,n+2)
   }
   screenFaces(rect)
+  const central=piers[2]
+  rect(central.x,2.671,central.z-central.depth-.008,.343,.343,0,-1,1296,2151,208,208)
   for(const {x,z,depth,dark}of piers)if(dark){
     for(const s of [-1,1]){
       rect(x+s*.406,2.516,z,.455,.224,s,0,11,845,381,191)

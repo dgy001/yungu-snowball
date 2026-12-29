@@ -1,25 +1,26 @@
+import {nearGroundDoor} from '../grounds/groundDoors.js'
 // RF stair .067 ends over a 23.05 m deck. At .068 both source models
 // stop after the matching 400 mm apron, 700 mm above that same deck.
 // roofReturn.bin mirrors only .067's four treads and Detail .145 rail
 // onto the second apron. No edits to either source or the internal runs.
 import {levelPixel} from '../../src/patch.js'
 const skew=.0019446
-const geometry=[
-  ['courtReturn','中庭东北梯屋面出口',125.474,-67.933,-1],
-  ['southReturn','中庭西南梯屋面出口',72.474,-33.516,1]
+export const roofThresholds=[
+  ['courtReturn','中庭西南梯屋面出口',125.474,-67.933,-1],
+  ['southReturn','中庭东北梯屋面出口',72.474,-33.516,1]
 ]
 const point=(s,u,v,dir,y)=>{
   u+=s*dir
   return {x:(u-skew*v)/(1+skew*skew),z:(v+skew*u)/(1+skew*skew),y}
 }
-export const roofDoors=geometry.map(([id,name,u,v,dir])=>({
+export const roofDoors=roofThresholds.map(([id,name,u,v,dir])=>({
   id,name,points:[point(-.94,u,v,dir,23.768),point(2.02,u,v,dir,23.068)]
 }))
 
 // Keep the walking plane continuous right up to both sides of each
 // nosing. The two aprons and the original wall behind them are retained.
 export function fitRoofDoors(jambs,changed,read,protect,index){
-  for(const [,,u,v,dir] of geometry){
+  for(const [,,u,v,dir] of roofThresholds){
     const at=point(.48,u,v,dir,0)
     for(let i=Math.floor(at.x*4)-8;i<=Math.ceil(at.x*4)+8;i++)
       for(let j=Math.floor(at.z*4)-5;j<=Math.ceil(at.z*4)+5;j++){
@@ -124,7 +125,7 @@ export function roofPixel(span){
 // solid material: snowballs can still pass through the actual openings.
 export function touchesRoofRail(x,z,y,extra=0){
   if(y<22.76||y>24.76||z< -69.2||z> -32.1)return false
-  for(const [,,u,v,dir] of geometry){
+  for(const [,,u,v,dir] of roofThresholds){
     const s=(x+skew*z-u)*dir, t=Math.abs(z-skew*x-v)
     if(s<-.206-extra||s>1.326+extra||Math.abs(t-.917)>.207+extra)continue
     const cap=24.81-Math.max(0,Math.min(s,1.12))*.625
@@ -134,8 +135,9 @@ export function touchesRoofRail(x,z,y,extra=0){
 }
 
 // A 34 m/s snowball can skip over a 38 mm post between ordinary map
-// samples. Only these two small staircases need finer local sampling.
+// samples. Narrow ground door leaves and roof rails also need finer steps.
 export function throwSpacing(x,y,z){
+  if(nearGroundDoor(x,y,z))return .036
   if(z< -160.6&&z> -164.5&&x>81&&x<85&&y> -3.5&&y<1.6)return .055
   if(y>21.9 && y<26.3 && (
     (Math.abs(x-125)<2 && Math.abs(z+67.69)<2.4)||
@@ -144,7 +146,7 @@ export function throwSpacing(x,y,z){
 }
 export function hitsRoofRail(x,y,z,r){
   if(y<23.07||y>24.97||z< -69||z> -32)return false
-  for(const [,,u,v,dir] of geometry){
+  for(const [,,u,v,dir] of roofThresholds){
     const s=(x+skew*z-u)*dir,d=Math.abs(Math.abs(z-skew*x-v)-.915)
     if(d>.025+r||s< -r||s>1.12+r)continue
     const cap=24.81-.625*Math.min(1.12,Math.max(0,s))

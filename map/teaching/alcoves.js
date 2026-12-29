@@ -40,11 +40,11 @@ for(const [j,[lo,hi,door]] of north.entries()){
       ['carrel',back+.644*s,z-.18,q],
       ['lounge',back+1.99*s,z+.643,3],['windowBox',front-.761*s,z+.907,3],
     ]
-    add(3,230+j,seating?'研讨区':'办公区',row,[...pieces,lamp])
+    add(3,230+j,seating?'讨论座':'自习座',row,[...pieces,lamp])
   }else{
     // Pull the casework inboard at the columns on the window side.
     const tray=front-s*(j===15?.764:.722)
-    add(3,230+j,'研习间',row,[
+    add(3,230+j,'自习座',row,[
       ['carrel',back+.644*s,z-([4,9,10,15].includes(j)?.177:.059),q],
       ['windowBox',tray,z+.922,3],lamp,
     ])
@@ -61,16 +61,16 @@ for(const [j,x] of [49.081,51.916,54.733,57.532].entries()){
     ['carrel',x-.687,z-.812,0],['lounge',x+.674,z+.536,2],
     ['windowBox',x+.154,z+1.604,3],['library',x-1.074,z+1.031,0]
   ]
-  add(2,230+j,j%2?'研讨区':'研习间',[x-1.33,z-1.944,x+1.323,z+1.92],items)
+  add(2,230+j,j%2?'讨论座':'自习座',[x-1.33,z-1.944,x+1.323,z+1.92],items)
 }
 // Cabinets for the two separate bays behind the large lab. The door to
 // the east bay lies beyond a short dogleg. The open strip there stays clear.
-add(3,246,'资料区',[60.425,-205.409,64.214,-202.965],[
+add(3,246,'书柜区',[60.425,-205.409,64.214,-202.965],[
   ['library',63.95,-204.188,2],['library',62.538,-205.184,1],
   ['console',62.858,-203.735,3],['copier',61.074,-205.053,1],
   ['light',62.321,-204.255,1,6,6]
 ])
-add(3,247,'资料区',[64.432,-205.402,68.216,-202.958],[
+add(3,247,'书柜区',[64.432,-205.402,68.216,-202.958],[
   ['library',64.683,-204.188,0],['library',66.076,-205.166,1],
   ['console',66.11,-203.219,3],['copier',67.65,-205.031,1],
   ['light',66.431,-204.187,1,6,6]

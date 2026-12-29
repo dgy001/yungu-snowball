@@ -106,7 +106,7 @@ const booth=boothDoors.map((z,i)=>({
   id:'booth'+i,section:'booth',name:'剧场控制室侧梯',
   points:[{x:64.3,y:.018,z},{x:62,y:1.218,z}],
 }))
-const service={id:'service',section:'service',name:'北区地库侧梯',
+const service={id:'service',section:'service',name:'教学楼地库侧梯',
   points:[{x:83.55,y:-4.232,z:-160.5},{x:83.55,y:-2.857,z:-164.36}]}
 export const lowRuns=[...stands,...booth,service]
 // Map destinations only. They are not match spawns or control points.
@@ -132,4 +132,18 @@ export function lowName(p){
   const section=lowSection(p)
   if(section==='booth'&&p.y>=1.18)return '剧场控制室'
   if(section)return lowRuns.find(r=>r.section===section).name
+}
+
+// The slab of the raised control booth enclosed a second, empty 1.25 m
+// pocket. It has no entrance. Join it to its supporting floor, preserving
+// both outside passages, both stairs, the garage, and the booth itself.
+export const belowBooth=(x,z,y)=>x>=61.625&&x<64.875&&z>=-114.125&&z< -106.375&&y>=-.12&&y<1.18
+export function fitBoothBase(changed,read,protect,index){
+  for(let x=61.75;x<=64.75;x+=.25)for(let z=-114;z<=-106.5;z+=.25){
+    const k=index(x,z)
+    if(protect(k,0,1.25))continue
+    const col=read(x,z)
+    const at=col.findIndex((v,i)=>i%2===1&&v===0&&col[i+1]===1.25)
+    if(at>=0)changed.set(k,[...col.slice(0,at),...col.slice(at+2)])
+  }
 }

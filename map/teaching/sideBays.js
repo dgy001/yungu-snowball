@@ -37,7 +37,7 @@ for(const f of [2,3])bay(f,209,'阅读角',[59.32,-89.75,65.47,-85.30],[
 ])
 // Single deep opaque room off the north corridor. The only entry is
 // between 3.24 and 4.71. Keep both that line and the southeast recess open.
-bay(1,43,'资料区',[.78,-154.03,7.02,-148.55],[
+bay(1,43,'书柜区',[.78,-154.03,7.02,-148.55],[
   ['library',1.035,-152.809,0],['library',1.035,-150.87,0],
   ['library',6.789,-152.832,2],['library',6.789,-150.892,2],
   ['console',3.02,-148.804,3],['console',5.62,-153.77,1],

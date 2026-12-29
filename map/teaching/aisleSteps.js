@@ -1,3 +1,4 @@
+import {cushionUV} from './auditoriumFinish.js'
 // CampusScene Stair_Geometry.012 and .013. Both aisles have the same
 // profile, including half steps, the cross aisle and the two pale stones
 // at the top. Each pair is the downhill edge (school U) and tread height.
@@ -28,17 +29,22 @@ export function fitAisles(jambs,changed,read,protect,index,snap){
   for(const axis of aisleAxes){
     for(let x=38.5;x<=57.75;x+=.25)for(let z=Math.floor(axis)-1;z<axis+1.25;z+=.25){
       const u=x+skew*z,v=z-skew*x,k=index(x,z)
-      if(Math.abs(v-axis)>.826||jambs.has(k))continue
+      if(Math.abs(v-axis)>.826)continue
+      const prior=jambs.get(k)
       const original=read(x,z),i=step(u-.126),j=step(u+.126)
-      function fit(r){
+      function fit(r,col){
         const h=profile[r][1]
-        return protect(k,h-.11,h+1.46)?original:snap(h-.105,h+1.46,h,original)
+        return protect(k,h-.11,h+1.46)?col:snap(h-.105,h+1.46,h,col)
       }
-      const first=fit(i),second=i===j?first:fit(j)
+      const first=fit(i,original),second=i===j?first:fit(j,original)
       const split=profile[j][0]
       function local(px,pz){
         const s=px+skew*pz
-        if(Math.abs(pz-skew*px-axis)>.7 || s<profile[0][0] || s>57.32)return original
+        // A 2F bookcase can share this cell with a sunken theatre step.
+        // Preserve its exact outline and fit only the aisle's height range.
+        const col=prior?prior(px,pz):original
+        if(Math.abs(pz-skew*px-axis)>.7 || s<profile[0][0] || s>57.32)return col
+        if(col!==original)return fit(s<split?i:j,col)
         return s<split?first:second
       }
       jambs.set(k,local)
@@ -52,6 +58,11 @@ export function fitAisles(jambs,changed,read,protect,index,snap){
 export function aisleCoordinates(position,finish){
   let uv
   for(let j=0;j<position.length;j+=9){
+    if(finish[j/3*4]===31){
+      if(!uv && cushionUV(position,finish,j))uv=new Float32Array(position.length/3*2)
+      if(uv)cushionUV(position,finish,j,uv)
+      continue
+    }
     if(finish[j/3*4]!==36)continue
     const y=position[j+1]
     const x=(position[j]+position[j+3]+position[j+6])/3
@@ -83,9 +94,12 @@ function point(u,h,v){
   const d=1+skew*skew
   return {x:(u-v*skew)/d,z:(v+u*skew)/d,y:h+.018}
 }
+export const aisleLights=aisleAxes.flatMap((v,i)=>profile.slice(1,-1)
+  .map(([u,y],k)=>point(u+.039,y-.062,v+(i?.547:-.547)))
+  .filter((_,i)=>i%2===0))
 export const seatAisles=aisleAxes.map((v,i)=>({
-  id:'aisle'+i,name:i?'剧场南侧过道':'剧场北侧过道',
+  id:'aisle'+i,name:i?'剧场北侧过道':'剧场南侧过道',
   points:[point(56.94,0,v),point(38.86,-4.3,v)]
 }))
-export const eastReturn={id:'eastReturn',name:'球馆地库东侧台阶',
+export const eastReturn={id:'eastReturn',name:'球馆地库西侧台阶',
   points:[point(125.68,-5.5,-71.908),point(127.32,-5.8,-71.908)]}

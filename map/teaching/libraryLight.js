@@ -57,3 +57,21 @@ export const libraryBounce=`
     }
  }
 `
+
+// The reading room slab is also present in the separate survey mesh. It
+// has no baked classroom light tile. Finish both exports identically,
+// after the gallery lighting pass and before contact shadows are drawn.
+export const readingFloor=`
+ if(deck&&wp.y>5.74&&wp.y<5.863&&ns.y>.84&&wp.x>34.69&&wp.x<58.42&&wp.z> -116.73&&wp.z< -98.15){
+   float t=exp(-.49*abs(wp.z+98.47));
+   float line=mod(wp.x-36.673,3.61);
+   float wash=exp(-1.25*pow(abs(line-1.805),2.));
+   float d=min(wp.z+116.73,58.42-wp.x);
+   float lit=.836+.127*wash+.217*t+.094*smoothstep(-114.,-106.,wp.z);
+   vec3 warm=vec3(.646,.559,.423)*(.915+.148*rep)*lit;
+   float edge=smoothstep(0.,.81,d)*smoothstep(34.69,35.04,wp.x);
+   base=mix(base,warm,edge);
+   totalEmissiveRadiance=mix(totalEmissiveRadiance,warm*vec3(1.57,1.33,1.044)*(.832+.221*access),edge);
+   nDelta*=.19;rug=.48;
+ }
+`

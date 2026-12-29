@@ -1,5 +1,6 @@
 // Metres in the surveyed stadium. The two bends are half-ellipses.
 import {subsidence} from './festivalFaults.js'
+import {insideTrack} from '../map/sports/pitch.js'
 import {trunkX} from './festivalPaths.js'
 export const centre = trunkX
 export const rootEntry=Object.freeze({x:centre+1.51,y:.044,z:34.22})
@@ -19,8 +20,7 @@ export const inReveal = g => g.firTime >= 0 && g.firTime < duration
 export function onPitch(a) {
   if (a.out || a.absent || a.flying || a.swimming || Math.abs(a.vy) > .01 ||
       Math.abs(a.y - .044 - (a.fir ? subsidence(a.x,a.z) : 0)) > .06) return false
-  return ((a.x - centre) / 33.41) ** 2 +
-    (Math.max(0, Math.abs(a.z) - 33) / 38.694) ** 2 <= 1
+  return insideTrack(a.x,a.z)
 }
 
 export function gathering(g) {

@@ -74,7 +74,7 @@ test('map and throw paths keep the stair, the wall beside it and the level above
 test('lighting follows the actual nosings across split faces and points down the garage steps',()=>{
   const raw=gunzipSync(fs.readFileSync(new URL('../map/teaching/auditorium.bin',import.meta.url)))
   let ptr=4
-  const left=new Set(),right=new Set()
+  const left=new Set(),right=new Set(),backs=new Map()
   for(let k=0;k<raw.readUInt32LE(0);k++){
     const count=raw.readUInt32LE(ptr),origin=[4,8,12].map(o=>raw.readFloatLE(ptr+o))
     const scale=(raw[ptr+16]&16)?.005:.001
@@ -86,6 +86,13 @@ test('lighting follows the actual nosings across split faces and points down the
     ptr+=7*count
     const uv=aisleCoordinates(p,f)
     if(!uv)continue
+    for(let i=0;i<count;i++)if(f[12*i]===31){
+      const q=uv.slice(i*6,i*6+6)
+      if(!q.includes(1))continue
+      assert.ok(q.every(v=>v===0||v===1))
+      const key=[0,1,2].map(d=>Math.min(...[0,3,6].map(o=>p[i*9+d+o])).toFixed(2)).join(',')
+      backs.set(key,1+(backs.get(key)||0))
+    }
     for(let i=0;i<count;i++)if(uv[6*i+1]<-.0001){
       const j=i*9
       assert.equal(f[12*i],36)
@@ -101,6 +108,8 @@ test('lighting follows the actual nosings across split faces and points down the
     }
   }
   assert.equal(ptr,raw.length)
+  assert.equal(backs.size,375)
+  assert.ok([...backs.values()].every(n=>n===2))
   assert.equal(left.size,29)
   assert.deepEqual(left,right)
   const flags=new Uint8Array(12);flags[0]=16

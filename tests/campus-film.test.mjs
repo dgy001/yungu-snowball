@@ -13,7 +13,7 @@ test('wayfinding stays on the occupied storey, including the two halls above the
     [-4.33,10.1,-203.84,'空中庭院'],[63.44,5.8,-157.9,'弹簧教室'],
     [69,5.8,-107.945,'弹簧教室'],[53,5.8,-118,'弹簧教室'],
     [21.43,5.8,-103.60,'弹簧教室'],[53.61,5.8,-210.86,'弹簧教室'],
-    [125.2,14.4,-35.5,'中庭东南梯'],[128.56,0,-65.21,'食堂'],
+    [125.2,14.4,-35.5,'中庭西北梯'],[128.56,0,-65.21,'食堂'],
   ]){
     const p={x,z,y:surface(x,z,h+.2)},actual=locationName(p)
     if(!actual||actual===bad)leaks.push([x,h,z,actual])
@@ -21,10 +21,8 @@ test('wayfinding stays on the occupied storey, including the two halls above the
   assert.deepEqual(leaks,[])
   for(const zone of zones){
     const [x,z]=zone.start??[zone.x,zone.z]
-    // The spring start is outside the door. The first step through
-    // the folding section should enter the teaching footprint.
-    const expected=zone.name==='弹簧教室'?'弹簧教室外廊':zone.name
-    assert.equal(locationName({x,y:zone.y,z}),expected,zone.name)
+    assert.equal(locationName({x,y:zone.y,z}),zone.name)
+    assert.equal(locationName(zone),zone.name)
   }
 })
 import { blocked,canStand } from '../src/motion.js'

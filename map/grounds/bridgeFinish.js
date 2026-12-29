@@ -30,9 +30,9 @@ export function installFins(scene){
 }
 
 export const bridgeFinish=`
- if(orig==126.&&wp.z< -219.82&&wp.z> -240.28&&wp.x>89.24&&wp.x<144.11&&wp.y<2.69) {
+ if(orig==126.&&wp.z< -236.&&wp.z> -316.&&wp.x>61.&&wp.x<94.&&wp.y<2.69) {
    if(kind==12.&&surfaceUV.x>8.){
-     float l=surfaceUV.x-10.;
+     float l=(surfaceUV.x-10.)*1.382;
      float v=surfaceUV.y;
      float n=l/.156;
      float bw=fwidth(n), d=abs(fract(n+.5)-.5);

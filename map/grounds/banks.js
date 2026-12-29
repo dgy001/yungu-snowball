@@ -1,10 +1,11 @@
+import { outerIce } from './watercourse.js'
 import { frostLine } from './frostLine.js'
 import { loadResidence } from '../residence/floors.js'
 
 // A continuous shelf of ice under the bridge. The outer 1.25 m rises to
 // meet the lawn. Do not turn a walk on the river into a trip to B1.
 const heights = loadResidence(frostLine, -2)
-export const channel = (x,z) => x > 67 && z < 8 && x < 249 && z > -250
+export const channel = (x,z) => z<=-245 || x>=244 ? outerIce(x,z) : x > 67 && z < 8 && x < 249 && z > -250
   ? heights.get(Math.round(4*x)+200+(Math.round(4*z)+1000)*1200)?.[0] : undefined
 export function addIce(read,write) {
   for (const [key,[h]] of heights) {

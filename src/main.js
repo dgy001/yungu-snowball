@@ -16,7 +16,7 @@ let winterHome=!lanPage&&!hosted && (location.hash==='#winter' || (location.prot
 let lesson='quiet'
 inspect.reset()
 import { lookController } from './look.js'
-import { pickPoint } from './map.js'
+import { directory } from './atlasPanel.js'
 import logo0 from './badge0.webp'
 import logo1 from './badge1.webp'
 import logo2 from './badge2.webp'
@@ -195,7 +195,18 @@ function header() {
         icon('pause', 'Pause', '暂停 Esc') +
         '</nav>'
 }
+const guide=directory({
+  refresh(){lastMap=-200},
+  close(){act('map')},
+  choose(pin){
+    g.pin=pin===g.pin?null:pin
+    g.way=null
+    updateTrail(g)
+    act('map')
+  },
+})
 function clean() {
+  guide.dismiss()
   keys.clear()
   look.reset()
   v?.focusLens(false)
@@ -1096,6 +1107,7 @@ function act(k) {
       mapping = v.map()
       lastMap = -200
       document.body.classList.add('mapping')
+      guide.open(g)
       if (document.pointerLockElement) document.exitPointerLock()
     }
   } else if (k === 'view') notice(v.toggle() ? '第一人称' : '第三人称', 0.6)
@@ -1122,7 +1134,7 @@ function act(k) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
-  if (b) act(b.dataset.key)
+  if (b?.dataset.key) act(b.dataset.key)
 })
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'sense') return
@@ -1170,11 +1182,7 @@ document.addEventListener('pointerdown', (e) => {
   if (mode !== 'play'||liftUI?.active||e.target.closest('#resLift')) return
   let k = e.target.closest('button')?.dataset.key
   if (mapping && !k) {
-    const pin = pickPoint(e.clientX, e.clientY, innerWidth, innerHeight)
-    g.pin = pin === g.pin ? null : pin
-    g.way = null
-    updateTrail(g)
-    act('map')
+    guide.start(e)
     return
   }
   if (k) {
@@ -1428,6 +1436,7 @@ function frame(now) {
     mapping &&
     (now - lastMap > 120 || mapWidth !== innerWidth || mapHeight !== innerHeight)
   ) {
+    guide.update()
     v.frame(g, false, 0, null)
     lastMap = now
     mapWidth = innerWidth

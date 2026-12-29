@@ -35,7 +35,7 @@ test('adjacent rooms have dry furniture and all eleven invented vanities are abs
   assert.equal(draws.filter(a=>a[0]==='wash').length,15)
   for(const [f,id,x,z,u,v,dx,dz] of bays){
     const p=pos(f,x,z), h=heights[f]
-    const expected={201:'窗边等候区',202:'走廊休息区',209:'阅读角',43:'资料区',98:'共享学习区',36:'共享学习区'}[id]
+    const expected={201:'窗边等候区',202:'走廊休息区',209:'阅读角',43:'书柜区',98:'共享学习区',36:'共享学习区'}[id]
     assert.equal(locationName(p),expected,f+'-'+id)
     const items=occupied.find(a=>a[0]===f&&a[1]===id)[4].filter(([k])=>k!=='light')
     assert.ok(items.length>=2)
@@ -57,7 +57,7 @@ test('adjacent rooms have dry furniture and all eleven invented vanities are abs
     both([p,...path])
   }
   assert.equal(locationName(pos(3,130.4,-43)),'创作区')
-  assert.equal(locationName(pos(3,29.38,-109.85)),'办公区')
+  assert.equal(locationName(pos(3,29.38,-109.85)),'共享工位')
   assert.equal(locationName(pos(2,78.023,-156.26)),'卫生间')
 })
 test('door markers face the actual jambs and leave both former sign sites clear',()=>{

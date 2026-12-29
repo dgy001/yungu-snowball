@@ -82,6 +82,11 @@ const pane=`
    float opacity=.081+.203*edge+.046*smoke+facade*(.151+.16*absorb+.12*edge);
    diffuseColor.rgb=mix(tint,sky,sheen);
    diffuseColor.a=clamp(opacity*(1.-.24*dusk*facade)+sheen*.09,.06,.76);
+   // Smoked viewing window. Preserve the operator's view out onto stage.
+   if(wp.x>61.22&&wp.x<61.35&&wp.z> -114.38&&wp.z< -105.77&&wp.y>1.39&&wp.y<4.22){
+     diffuseColor.rgb=vec3(.012,.014,.017)+vec3(.009,.006,.004)*edge;
+     diffuseColor.a=cameraPosition.x<61.23?.712:.089;
+   }
 `
 
 export function glassFront(s){

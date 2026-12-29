@@ -81,24 +81,24 @@ test('both theatre aisles and stage steps work without flight', () => {
       [30, riser],
     ]
     roundTrip(p.map(([x, z], i) => ({ x, z, y: i === 6 ? -3.7 : i > 2 ? -4.3 : 0 })))
-    assert.ok(theatre.path({ x: 64, y: 0.018, z: door }, landmark('剧场舞台')))
+    assert.ok(theatre.path({ x: 64, y: 0.018, z: door }, landmark('多功能厅舞台')))
   }
 })
 test('walk real waypoint chains between floors, from the pool and through the parking structure', () => {
   for (const [start, goal] of [
-    ['钢琴长廊', '剧场舞台'],
-    ['北区地库', '球馆地库'],
-    ['北区地库', '教学楼中庭'],
+    ['钢琴长廊', '多功能厅舞台'],
+    ['教学楼地库', '球馆地库'],
+    ['教学楼地库', '教学楼中庭'],
     ['游泳馆', '球馆地库'],
     ['项目工坊', '教学楼中庭'],
-    ['多功能厅', '宿舍客厅'],
-    ['剧场舞台', '北区地库'],
+    ['宿舍活动厅', '宿舍客厅'],
+    ['多功能厅舞台', '教学楼地库'],
     ['展陈大厅', '钢琴长廊'],
     ['宿舍客厅', '弹簧教室'],
-    ['剧场舞台', '弹簧教室'],
+    ['多功能厅舞台', '弹簧教室'],
     ['球馆地库', '宿舍客厅'],
     ['教学楼中庭', '弹簧教室'],
-    ['弹簧教室', '中庭东南梯'],
+    ['弹簧教室', '中庭西北梯'],
     ['宿舍客厅', '食堂'],
   ]) {
     const a = landmark(start),
@@ -109,7 +109,7 @@ test('walk real waypoint chains between floors, from the pool and through the pa
   }
 })
 test('snowballs reach opponents below ground and inspector reproduces the view', () => {
-  for (const zone of ['剧场舞台', '北区地库', '球馆地库']) {
+  for (const zone of ['多功能厅舞台', '教学楼地库', '球馆地库']) {
     const pos = landmark(zone)
     assert.equal(parseSpot(spot(pos, 0.32, -0.12)).y, pos.y)
     const g = new Game({ seed: 77, zone: zones.indexOf(pos) })

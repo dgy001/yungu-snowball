@@ -1,6 +1,7 @@
 // Footprints for the floor contact pass. Solid heights below distinguish
 // the desk top, the screen, the chair and the drawers from knee space.
 export const footprints={
+  bookCart:[.519,.606],
   gallerySeat:[.59,3.24],
   carrel:[1.255,1.748],windowBox:[.398,1.012],
   conference:[2.235,3.883],upright:[1.373,1.545],island:[2.01,1.75],library:[.396,1.884],tea:[.576,1.19],settee:[.788,1.91],
@@ -43,6 +44,10 @@ export function workVolumes(kind,box) {
     box(0,0,.396,1.884,0,2.06)
   }else if(kind==='console'){
     box(0,0,.45,1.66,0,.758)
+  }else if(kind==='bookCart'){
+    for(const s of [-1,1])box(0,s*.284,.49,.035,.09,.93)
+    for(const base of [.145,.538])box(0,0,.466,.561,base-.033,base+.317)
+    box(0,0,.518,.606,.881,.916)
   }else if(kind==='copier'){
     box(0,0,.549,.591,0,1.052)
   }else if(kind==='settee'){

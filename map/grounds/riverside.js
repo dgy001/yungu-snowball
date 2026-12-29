@@ -1,7 +1,10 @@
+import {onVerge} from './outerRoads.js'
+import {serviceTrees} from './perimeterPlan.js'
+import {trees as gardenTrees} from './southPlan.js'
 import { installFins } from './bridgeFinish.js'
 import { treeLine } from './treeLine.js'
 import * as T from 'three'
-import { shoreline } from './shore.js'
+import { bankLine as shoreline } from './watercourse.js'
 import { crowns, trunks } from './orchard.js'
 import atlas from './leaves.webp'
 import packed from './branches.bin'
@@ -81,6 +84,7 @@ export function groves(scene) {
   for(const [x,y,z,w,h,kind] of crowns) {
     const wild=kind===816||kind===818
     const [tx,tz]=wild?trunks[cursor++]:[x,z]
+    if(!onVerge(tx,tz))continue
     const turn=Math.sin(tx*7+tz*3)*Math.PI
     if(wild){
       const top=y+h*.39
@@ -89,9 +93,17 @@ export function groves(scene) {
     plant(kind,x,y,z,w,h,w,turn)
   }
   for(const [kind,x,z,w,h,l,y] of treeLine){
+    if(!onVerge(x,z))continue
     const turn=Math.sin(x*7+z*3)*Math.PI,top=y+h*.39
     plant(3,x,top*.5-.1,z,w*.62,top+.2,l*.62,turn)
     plant(kind,x,y,z,w,h,l,turn)
+  }
+  for(const [j,[x,z]] of serviceTrees.entries()){
+    plant(j%3?816:818,x,4.13+.41*Math.sin(j*3.4),z,4.74,4.25,4.41,j*.94)
+  }
+  for(const [x,z,h,r] of gardenTrees) {
+    const kind=Math.cos(x*73+z)>.12?818:816
+    plant(kind,x,h*.747,z,2*r,h*.654,2*r,Math.sin(x+z)*2)
   }
   for(const {kind,items} of lots.values()){
     const m=new T.InstancedMesh(shapes.get(kind),mat,items.length)

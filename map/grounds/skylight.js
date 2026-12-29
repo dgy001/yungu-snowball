@@ -50,9 +50,13 @@ float beamAt(vec3 at,vec3 n){
   float y=at.y+.16+.086*(1.-abs(n.y));
   vec2 t=vec2(.062/300.,.062/340.);
   float b=skyTest(uv+vec2(.9,-.45)*t,y,scatter)+skyTest(uv-vec2(.9,-.45)*t,y,scatter);
-  if(dist>36.) return b*.5;
+  // Keep the former light-map edge from tracing a straight cut across the
+  // river and the plank path. The nearby contact shadow is still dynamic.
+  vec2 extent=vec2(300.,340.)*(min(uv,1.-uv)-.003);
+  float field=smoothstep(0.,6.,min(extent.x,extent.y));
+  if(dist>36.) return mix(1.,b*.5,field);
   b+=skyTest(uv+vec2(.45,.9)*t,y,scatter)+skyTest(uv-vec2(.45,.9)*t,y,scatter);
-  return b*.25;
+  return mix(1.,b*.25,field);
 }`
 
 export const siteFinish = `

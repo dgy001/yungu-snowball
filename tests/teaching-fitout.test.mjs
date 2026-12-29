@@ -90,6 +90,7 @@ test('actual occupied spaces use the intended desks, labels, lights and cabinets
   const all=[...points('teaching-aisles'),...points('wing-aisles'),...revised]
   const names=new Map(learningAreas.map(([f,i,r])=>[1000*f+i,titles[r]]))
   for(const [f,i,label] of [...changes,...infill])names.set(f*1000+i,label)
+  names.set(3055,'D421') // Number on the door of the fourth-floor classroom
   for(const [f,i,x,h,z]of all){
     const name=names.get(1000*f+i)??'普通教室'
     assert.equal(locationName(at(x,h,z)),name,f+'-'+i)

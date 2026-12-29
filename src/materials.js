@@ -8,7 +8,7 @@ import {treadFinish} from '../map/teaching/treadFinish.js'
 import {forecourtLight} from '../map/residence/forecourtLight.js'
 import {arcadeLight} from '../map/grounds/arcadeLight.js'
 import {snowBoundary} from '../map/grounds/snowBoundary.js'
-import {winterLawn} from '../map/grounds/winterLawn.js'
+import {winterLawn,greenRoof} from '../map/grounds/winterLawn.js'
 import {folioLight} from '../map/teaching/folioLight.js'
 import {venueFinish} from '../map/teaching/venueFinish.js'
 import {corridorLight} from "../map/teaching/corridorLight.js"
@@ -22,7 +22,7 @@ import exerciseURL from '../map/sports/training.webp'
 import poolURL from '../map/residence/readingPools.webp'
 import {interiorUV,receivedLight} from '../map/teaching/bakedRooms.js'
 import {specialistLight} from '../map/teaching/movementLight.js'
-import {libraryLight} from '../map/teaching/libraryLight.js'
+import {libraryLight,readingFloor} from '../map/teaching/libraryLight.js'
 import { venueLight } from '../map/teaching/venueLight.js'
 import { sunProject, siteFinish } from '../map/grounds/skylight.js'
 import * as T from 'three'
@@ -231,7 +231,8 @@ const commonHeader = `
  vec4 site=texture2D(shelterMap,terrainUV);
  float shelterH=(site.r*255.-1.)*.125;
  float sunshine=beamAt(wp,ns);
- float openSky=site.a;
+ float atlasEdge=max(max(-49.-p.x,p.x-249.),max(-249.-p.y,p.y-89.));
+ float openSky=mix(site.a,1.,smoothstep(-4.,0.,atlasEdge));
  float roof=smoothstep(.46,1.32,shelterH-wp.y);
  vec2 planar=p;
  vec2 nDelta=vec2(0.);
@@ -853,6 +854,7 @@ ${exhibitionLight}
 ${shopLight}
 ${venueFinish}
 ${folioLight}
+${readingFloor}
  ${arcadeLight}
  float shaded=1.-sunshine;
  float facing=1.-smoothstep(.12,.92,ns.y);
@@ -931,6 +933,11 @@ const farBuildingShader = `
  float sparkle=0.;
  float drift=.5;
  frost=smoothstep(.65,.98,ns.y)*smoothstep(.02,.95,finish.y)*(1.-roof);
+ if(ns.y>.86&&${greenRoof}){
+   float sedum=texture2D(grainTex,p*.105).r;
+   base=mix(vec3(.066,.103,.025),vec3(.215,.27,.056),sedum);
+   frost=.06+.47*smoothstep(.59,.83,sedum);
+ }
  rug=matteWall?.86:(timber||kind==14.?.38:.72);
  metal=(id==4.?.56:0.)*(1.-frost);
  float shaded=1.-sunshine;
@@ -990,6 +997,8 @@ const fieldShader = `
  rug=mix(id==4.||id==1.?.682:.8,rug,frost);
  if(id==1.||id==4.)nDelta*=.44+.56*frost;
  if (id==6.) {
+    // Beyond the baked atlas the last pixel must not shade the entire river.
+    groundAO=mix(groundAO,1.,smoothstep(-5.,2.,max(-248.-p.y,p.x-247.)));
     // Frozen river. Opaque ice with fine cracks and windblown snow.
     float veil=smoothstep(.57,.76,coverNoise+.048*wind.b);
     float grain=texture2D(iceMap,p*.39).r;
@@ -1008,7 +1017,7 @@ const fieldShader = `
  if(id==0. && wp.y>=-.155){
    ${meadow}
    vec2 outskirt=max(vec2(-49.,-248.)-p,p-vec2(247.,87.));
-   float beyond=smoothstep(-1.,23.,max(outskirt.x,outskirt.y));
+   float beyond=smoothstep(-8.,7.,max(outskirt.x,outskirt.y));
    float patchSnow=smoothstep(.54,.695,coverNoise);
    vec3 turf=vec3(.121,.164,.117)*(.36+wind.b*.9+chips.b*.43);
    groundColor=mix(groundColor,turf,beyond);

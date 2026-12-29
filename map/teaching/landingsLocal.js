@@ -25,3 +25,24 @@ export function shortLanding(a,b){
   }
   return Math.abs(last-b.y)<.22?[b]:null
 }
+
+// The open green deck meets the dance studio through a real 50 cm sill.
+// Keep it out of the generic 38 cm edge search. Align the two short
+// approaches with the middle of the doorway before joining a stair path.
+const outside={x:48.38,y:14.268,z:-206.52}
+const studio={x:51.5,y:14.393,z:-206.52}
+const onDeck=p=>p.y>14.18&&p.y<14.81&&p.z> -220&&p.z< -199&&p.x> -9&&p.x<50.16
+let terrace
+export function terraceRoute(a,b,walk){
+  const from=onDeck(a),to=onDeck(b)
+  if(!from&&!to)return null
+  terrace??=floorGraph(canStand,surface,-10,-221,240,96,()=>14.7,.81)
+  if(from&&to)return terrace.path(a,b)
+  const p=from?a:b
+  const link=from?walk(studio,b):walk(a,studio)
+  if(!link)return null
+  if(p.x>49.4&&Math.abs(p.z-studio.z)<.44)return from?[studio,...link]:[...link,b]
+  const deck=from?terrace.path(a,outside):terrace.path(outside,b)
+  if(!deck)return null
+  return from?[...deck,studio,...link]:[...link,outside,...deck]
+}

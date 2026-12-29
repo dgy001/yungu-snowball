@@ -41,11 +41,11 @@ export function onUpperDeck(p){
     p.x>60 && p.x<149 && p.z> -88 && p.z< -6
 }
 const titles={
-  N:'北区西梯',D:'D 楼西梯',E:'中庭东南梯',NE:'北庭北梯',SE:'北庭南梯',
-  court:'中庭东北梯',south:'中庭西南梯',west:'学习中心西梯',
-  T0:'宿舍东梯',T1:'宿舍西梯',
-  B0:'连廊西梯',B1:'连廊东梯',B2:'体育馆西梯',B3:'北区西梯',B4:'北庭南梯',
-  B5:'剧场侧梯',B6:'D 楼西梯',B7:'中庭东北梯',B8:'中庭东南梯',B9:'北区地库侧梯'
+  N:'教学楼东梯',D:'D 楼东梯',E:'中庭西北梯',NE:'教学中庭南梯',SE:'教学中庭北梯',
+  court:'中庭西南梯',south:'中庭东北梯',west:'学习中心东梯',
+  T0:'宿舍西梯',T1:'宿舍东梯',
+  B0:'连廊东梯',B1:'连廊西梯',B2:'体育馆东梯',B3:'教学楼东梯',B4:'教学中庭北梯',
+  B5:'剧场侧梯',B6:'D 楼东梯',B7:'中庭西南梯',B8:'中庭西北梯',B9:'教学楼地库侧梯'
 }
 // Limit a stair name to the occupied run. Different flights pass above
 // one another, often directly above a corridor or the garage.

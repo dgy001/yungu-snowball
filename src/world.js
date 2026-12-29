@@ -1,3 +1,4 @@
+import {alignEntry} from '../map/grounds/bridgeEntry.js'
 import {alignTeachingBoard} from '../map/teaching/modelClass.js'
 import {connectNorthWell} from '../map/teaching/northMesh.js'
 import desk from './ygmodel/c10-classroom-desk.glb'
@@ -23,6 +24,7 @@ async function decode(packed) {
 export async function loadCampus(scene) {
   const [sheet,c10Desk,c10Chair,l1Servery,campus,...layers] = await Promise.all([loadPaper(),decode(desk),decode(chair),decode(servery),...base.map(decode)])
   campus.add(...layers)
+  alignEntry(campus)
   await residence(campus)
   swingSchoolDoors(campus)
   separateBoards(campus)

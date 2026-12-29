@@ -17,7 +17,9 @@ const north=[
  [9,-4.3,['cabinet',57.74,-162.18,0]],
  [20,-4.3,['shelf',22.97,-120.21,-1]],
  [28,-4.3,['trunk',14.47,-119.31,-1]],
- [31,-4.3,['cabinet',7.53,-107.85,2]],
+ // The west service-room door opens onto the back of this bank at X 7.688.
+ // Keep both faces of the threshold free up to the cross aisle.
+ [31,-4.3,['cabinet',5.82,-107.59,2]],
  [33,-4.3,['cabinet',91.38,-112.9,1]],
  // Both east-side markers belong to the theatre starting bank or the
  // base survey. Park both cases at the opposite wall, clear of the mat.

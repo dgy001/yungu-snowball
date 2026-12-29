@@ -24,7 +24,7 @@ test('the far end of a room, the open gallery and the upstairs returns have dist
     [43.59,14.4,-158.01,'学习区'],[48,14.4,-151.91,'教学走廊'],
     [23.6,14.4,-155.61,'创作区'],[24.5,14.4,-152.55,'教学走廊'],
     [20.44,18.7,-102.77,'阅读区'],[81.545,14.4,-16.735,'共享学习区'],
-    [29.89,14.4,-107.8,'办公区'],[64.8,5.8,-175.46,'资料间'],
+    [29.89,14.4,-107.8,'共享工位'],[64.8,5.8,-175.46,'资料间'],
     [69.8,5.8,-175.65,'研讨间'],[61.15,5.8,-176.56,'共享学习区'],
     [71.71,5.8,-71.77,'创作区'],[71.71,5.8,-74.17,'教学走廊'],
   ])assert.equal(locationName({x,y,z}),title,[x,y,z].join('/'))
@@ -32,6 +32,7 @@ test('the far end of a room, the open gallery and the upstairs returns have dist
 test('desk seat centres stay inside the activity even where an old ceiling box covered less than one row',async()=>{
   const names=new Map([...learningAreas.map(([f,i,k])=>[1000*f+i,titles[k]]),
     ...[...changes,...infill].map(([f,i,label])=>[1000*f+i,label])])
+  names.set(3055,'D421') // Number on the door of the fourth-floor classroom
   let n=0
   for(const [f,i,,y,items]of occupied){
     const id=1000*f+i

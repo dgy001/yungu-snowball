@@ -1,3 +1,5 @@
+import {standApron} from '../sports/standBase.js'
+import {belowBooth} from '../teaching/lowSteps.js'
 import {canStand,intersects,surface} from '../../src/motion.js'
 
 // Older offline #at links can refer to a point inside a new furnishing.
@@ -6,6 +8,14 @@ import {canStand,intersects,surface} from '../../src/motion.js'
 // Aerial shots, live physics and valid bookmarks are left untouched.
 export function arrival({x,y,z}){
  const valid=(u,h,v)=>canStand(u,v,h,.35)&&!intersects(u,v,h+.07,h+1.026)
+ const apron=standApron(x,y,z)
+ if(apron&&!valid(x,y,z)&&valid(apron.x,apron.y,apron.z))return apron
+ // Historic hall links could point into the sealed pocket under the
+ // control booth. Reopen on its deck, never through the office above it.
+ if(belowBooth(x,z,y)){
+   if(valid(x,1.268,z))return {x,y:1.268,z}
+   if(valid(63.43,1.268,-110.46))return {x:63.43,y:1.268,z:-110.46}
+ }
  // The -7.23 guard plane is not a floor. A historic B1 bookmark can
  // lie behind a wall or inside the pool void, with no ground at all.
  // Ordinary movement already rejects these columns in moveAxis.

@@ -22,7 +22,7 @@ test('the north door reaches B1 via both returns without detouring to the courty
     assert.ok(guide.every(p=>p.x>79.9&&p.x<84.6&&!p.air))
     for(const p of route.slice(2,-2)){
       assert.ok(guide.some(q=>Math.hypot(q.x-p.x,q.z-p.z,q.y-p.y)<.26))
-      assert.equal(stairName(p),'北区地库侧梯')
+      assert.equal(stairName(p),'教学楼地库侧梯')
     }
     for(const sprint of [true,false]){
       walk(route,sprint)
@@ -48,7 +48,7 @@ test('the two new runs support feet and snowballs on the same visible stones',()
       assert.ok(Math.abs(foot-y-.018)<.002)
       assert.ok(canStand(at,z,foot,.39)&&!blocked(at,foot+.84,z,.052))
       assert.ok(blocked(at,y,z,.05))
-      assert.equal(stairName({x:at,y:foot,z}),'北区地库侧梯')
+      assert.equal(stairName({x:at,y:foot,z}),'教学楼地库侧梯')
       checked++
     }
   }

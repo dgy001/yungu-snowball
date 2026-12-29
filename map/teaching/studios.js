@@ -1,3 +1,5 @@
+import {projectRoom,leg} from './projectTable.js'
+import {readingIsland} from './readingIslands.js'
 import {roomSight,roomBand} from './roomSight.js'
 import {closeToWall} from './planters.js'
 import {drawComponent} from './surveyLayout.js'
@@ -84,6 +86,7 @@ const spines=['#904126','#b7cfc2','#47636a','#839075','#223d52','#e4ae4f','#8d59
 const block=new T.BoxGeometry()
 const rounded=new RoundedBoxGeometry(1,1,1,1,.08)
 const cylinder=new T.CylinderGeometry(.5,.5,1,10)
+const ellipse=new T.CylinderGeometry(.5,.5,1,44)
 const pot=new T.CylinderGeometry(.5,.393,1,16)
 const leaf=new T.SphereGeometry(.5,7,4)
 const warm=1, weave=2, lamp=3, bright=4, alloy=5
@@ -196,20 +199,27 @@ function prototype(type,variant,detail,components,distant=false) {
   else if(type==='meeting')meetingSection(variant,kit)
   else if(desks[type]) {
     const [w,d,h,u]=desks[type],isLab=type==='lab',isPC=type==='study', isGroup=type==='group'
+    const oval=isLab&&variant>=3
     const top=isLab?'#a3acab':isPC?'#ecedeb':type==='art'?'#e1ba88':'#f4f3ed'
     const steel=isLab?'#6d7f83':isPC?'#ecece8':'#9ca3a5'
     const shared=type==='pupil'||isGroup
-    box(steel,u,h-.079,0,w-.175,.076,d-.17,alloy)
-    box(shared?'#c69d73':'#b99770',u,h-.021,0,w,.041,d,warm)
-    box(top,u,h-.004,0,w+.003,.009,d+.002,shared?7:type==='art'?warm:0)
+    if(oval){
+      box('#687b80',u,h-.094,0,.747,.064,1.134,alloy)
+      part(ellipse,'#456466',u,h-.046,0,w-.016,.034,d-.016,5)
+      part(ellipse,'#eef0e4',u,h-.016,0,w,.033,d,7)
+    }else{
+      box(steel,u,h-.079,0,w-.175,.076,d-.17,alloy)
+      box(shared?'#c69d73':'#b99770',u,h-.021,0,w,.041,d,warm)
+      box(top,u,h-.004,0,w+.003,.009,d+.002,shared?7:type==='art'?warm:0)
+    }
     if(shared)box('#b2987b',u,h-.019,0,w+.004,.043,.006)
     for(const s of [-1,1]) for(const k of [-1,1]){
-      const x=u+s*(w/2-.068),z=k*(d/2-.082)
+      const x=u+s*(oval?leg[0]:w/2-.068),z=k*(oval?leg[1]:d/2-.082)
       box(steel,x,h*.5-.032,z,.041,h-.071,.041,alloy,0,0,s*.047)
       fine=true
       box('#38434a',x+s*.015,.027,z,.055,.052,.058)
       box(steel,x-s*.094,h-.176,z,.028,.266,.029,alloy,0,0,s*.79)
-      if(isLab&&k===1)box(steel,x,.185,0,.03,.044,d-.143,alloy)
+      if(isLab&&k===1)box(steel,x,.185,0,.03,.044,oval?2*leg[1]:d-.143,alloy)
       if(shared)box(steel,x-s*(w*.25-.025),.05,z,w*.5-.044,.039,.042,alloy)
       fine=false
     }
@@ -483,6 +493,7 @@ function prototype(type,variant,detail,components,distant=false) {
   else if(fitnessTypes.has(type))fitnessParts(type,variant,kit)
   else if(studioTypes.has(type))studioParts(type,variant,kit)
   else if(footprints[type]||type==='overhead')workParts(type,variant,kit)
+  else if(type==='roundStack'||type==='softCircle')readingIsland(type,kit,variant)
   else if(['oakFrame','bookRow','bookCrown','easel'].includes(type))bookParts(type,variant,kit)
   else if(type==='collection'||type==='pierBoard')hallParts(type,variant,kit)
   else if(type==='oakHead'||type==='oakJamb')frameParts(type,variant,kit)
@@ -745,6 +756,14 @@ export function studios(scene,tex,evening,campus,components){
     let j=i*17+f*11
     for(const [kind,x,z,q,h1,h2] of choices) {
       if(kind==='light'&&(science||classroomCeilings.has(1000*f+i)))continue
+      if(kind==='island'&&f===1&&[20,22,24,26,27].includes(i)){
+        stage(kind,3+(i%3),x,y,z,q)
+        continue
+      }
+      if(kind==='lab'&&projectRoom(f,i)){
+        stage(kind,3+(j++%3),x,y,z,q)
+        continue
+      }
       if(science&&kind==='lab'){
         stage(science,0,x,y,z,q)
         continue

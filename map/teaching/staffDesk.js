@@ -38,6 +38,8 @@ function workSeat({box,part,tube,rounded,detail},s){
 // a narrow rolled green cover and file returns as in the staff interview.
 export function staffDesk(v,kit,drawers,plant,notebooks){
   const {box,part,tube,rounded,detail}=kit
+  const shared=v>=3
+  if(shared)v-=3
   box('#dbb88a',0,.72,0,1.331,.046,1.71,1)
   box('#f7f4eb',0,.744,0,1.331,.012,1.709,7)
   box('#e4e1d8',0,1.227,0,.294,.031,1.71,7)
@@ -75,7 +77,22 @@ export function staffDesk(v,kit,drawers,plant,notebooks){
     }
     detail(false)
   }
-  if(v===2)plant(0,1.242,.557,.631)
+  // Shared work benches hold studies and stationery. Two monitors can
+  // still be used from either side without changing the narrow entry lane.
+  if(shared){
+    box('#69998c',0,1.253,.044,.244,.022,.936,2)
+    for(let j=0;j<6;j++){
+      const x=.056*(2*(j%2)-1),z=(Math.floor(j/2)-1)*.163
+      const h=.07+.054*((j+2*v)%3)
+      box(j%3?'#f5eacf':'#d6b283',x,1.264+h/2,z,.09,h,.132,7)
+      box('#94b7ba',x,1.267+h,z,.078,.009,.116,7)
+    }
+    for(const s of [-1,1]){
+      tube(s>0?'#4f7979':'#ba744d',0,1.312,s*.686,.122,.137,7)
+      for(let i=-2;i<=2;i++)
+        box(colour[i+3],.015*i,1.403+.011*i,s*.686,.013,.18,.012,1,0,0,-.088*i)
+    }
+  }else if(v===2)plant(0,1.242,.557,.631)
   else if(v===1)notebooks(0,1.243,.451,3)
   else{
     box('#5a9a64',.004,1.258,.287,.226,.032,.929,2)

@@ -1,4 +1,4 @@
-export const perimeter = [-46, 245, -245, 86],
+export const perimeter = [-46, 245, -492, 86],
   step = 1 / 60,
   clamp = (a, b, c) => Math.max(b, Math.min(c, a)),
   tau = Math.PI * 2

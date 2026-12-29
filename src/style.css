@@ -2031,3 +2031,80 @@ body.reveal > :is(header,main,#coordinates,#liftCall,#resLift,#hud,#touch,#notic
 }
 .winter-title .fir-walk:hover {background:#283e50e0}
 @media(max-height:480px){.winter-title .fir-walk{margin-top:.44em;padding:.34em 1em}}
+
+/* The north-up chart and its touch targets use the same viewport in
+   atlasLayout. Keep all controls outside the projected playing area. */
+#campus-guide,.mapping header,.mapping #touch,.mapping #liftCall { display:none !important }
+.mapping #campus-guide{
+  position:fixed;inset:0;z-index:8;display:block!important;
+  color:#edf9fa;pointer-events:none;font-size:14px;font-weight:550
+}
+#campus-guide [hidden]{display:none}
+#campus-guide button{cursor:pointer;transition:background .12s;transform:none}
+#campus-guide button:focus-visible{outline:2px solid #fff0c8;outline-offset:-2px}
+#campus-guide .atlas-top,#campus-guide .atlas-bottom{position:absolute;left:22px;right:22px;display:flex;align-items:center;gap:18px}
+.atlas-top{height:72px;top:0}
+.atlas-top strong{font-size:23px;letter-spacing:1.4px}
+#atlas-here{color:#acd6dd;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#atlas-here::before{content:'·';margin-right:13px;color:#6fa6ac}
+.atlas-ranges{display:flex;align-items:center;background:#224554;padding:4px;border-radius:12px;margin-left:auto}
+.atlas-ranges button{padding:8px 20px;border-radius:9px;color:#d2e5e9;font-weight:700}
+.atlas-ranges button:hover,.atlas-tools button:hover{background:#366477}
+.atlas-ranges button[aria-pressed=true]{background:#bbeedd;color:#0d403c}
+#campus-guide [data-action=close]{font-size:26px;width:38px;height:38px;border-radius:12px;background:#204451}
+#campus-guide [data-action=list]{display:none}
+.atlas-index{
+  position:absolute;right:22px;top:72px;bottom:46px;width:264px;display:flex;flex-direction:column;
+  padding:18px 12px 12px;background:#133746;border-radius:14px;pointer-events:auto
+}
+.atlas-heading{display:flex;align-items:center;justify-content:space-between;padding:0 5px 13px;font-size:17px}
+.atlas-heading small{font:600 12px Outfit,sans-serif;color:#94c4ce}
+.atlas-index input{color:#fff;border:1px solid #366372;border-radius:8px;background:#082c3a;padding:10px 12px;margin:0 3px 10px;outline:none;font:500 14px Outfit,'PingFang SC',sans-serif;user-select:text;-webkit-user-select:text;touch-action:auto}
+.atlas-index input::placeholder{color:#9cc1ca}
+.atlas-index input:focus{border-color:#a3f3d6}
+.atlas-group{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#ffe39a;padding:0 4px 6px}
+.atlas-group button{font-size:12px;border-radius:8px;background:#295767;padding:7px 10px;color:#c8f3e9}
+.atlas-results{overflow-y:auto;flex:1;scrollbar-color:#3e7180 transparent;scrollbar-width:thin}
+.atlas-results,.atlas-results *{touch-action:pan-y}
+.atlas-results button{display:flex;align-items:center;text-align:left;width:100%;padding:12px 6px;justify-content:space-between;border-bottom:1px solid #274a56}
+.atlas-results button.active,.atlas-results button:hover{background:#235362;color:#ffdf94}
+.atlas-results button b{font-weight:650;font-size:14px}
+.atlas-results button span{color:#acd0d6;font-size:11.5px}
+.atlas-results p{padding:25px 8px;color:#b2d6db}
+.atlas-note{font-size:11px;color:#a7c8cd;line-height:1.6;padding:12px 5px 1px}
+.atlas-tools{position:absolute;right:316px;bottom:59px;display:flex;flex-direction:column;gap:5px}
+.atlas-tools button,#campus-guide [data-action=list]{background:#275565;border:1px solid #4a7a86;border-radius:9px;width:40px;height:40px;font-size:22px;color:#fff}
+.atlas-tools button:last-child{font-size:13px;font-weight:700}
+#campus-guide .atlas-bottom{height:46px;bottom:0;right:306px;font-size:12px}
+.atlas-bottom span:nth-child(2){color:#66ffd2}
+.atlas-bottom span:nth-child(3){color:#ff9494}
+.atlas-bottom span:nth-child(4){color:#ffd354}
+.atlas-bottom em{margin-left:auto;color:#a1c0c9;font-weight:500;font-style:normal}
+.atlas-bottom button{color:#ffdb91;font-weight:700;height:32px;padding:0 6px}
+@media(max-width:819px),(max-height:489px) {
+  #campus-guide .atlas-top,#campus-guide .atlas-bottom{left:8px;right:8px;gap:8px}
+  .atlas-bottom em,.atlas-index{display:none}
+  #atlas-here{
+    position:absolute;top:calc(100% + 6px);left:5px;max-width:min(210px,66vw);
+    background:#103442eb;color:#cdf2e9;border:1px solid #365b65;border-radius:7px;
+    font-size:12px;line-height:16px;padding:5px 8px;pointer-events:none
+  }
+  #atlas-here::before{content:'▲';color:#ecf8fa;margin-right:6px;font-size:10px}
+  #campus-guide.expanded .atlas-index{display:flex;right:6px;width:min(90vw,290px);box-shadow:-8px 5px 40px #041721b3;z-index:2}
+  #campus-guide .atlas-top strong{font-size:16px;letter-spacing:0}
+  .atlas-ranges button{font-size:13px;padding:7px 9px}
+  #campus-guide [data-action=list]{display:inline-flex;font-size:13px;width:58px;height:35px}
+  #campus-guide [data-action=close]{height:35px;width:34px}
+  .atlas-tools{right:14px}
+  .atlas-tools button{width:34px;height:34px}
+  .atlas-bottom button{margin-left:auto}
+  .atlas-note{font-size:10px}
+}
+@media(max-width:370px){.atlas-top strong{display:none}.atlas-ranges{margin-right:auto;margin-left:0}}
+@media(max-height:489px) {
+  #campus-guide .atlas-top{height:48px}
+  #campus-guide .atlas-bottom{height:30px}
+  .atlas-tools{bottom:38px}
+  #campus-guide.expanded .atlas-index{top:48px;bottom:30px;padding-top:10px}
+  .atlas-index .atlas-heading,.atlas-index .atlas-note{display:none}
+}

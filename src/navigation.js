@@ -1,3 +1,5 @@
+import {alignEndDoors} from '../map/grounds/groundDoors.js'
+import { southRoutes, beyondSurvey } from '../map/grounds/southRoute.js'
 import { aroundFir, throughFir } from './festival.js'
 import {localStairs} from '../map/teaching/lowRoutes.js'
 import {lowSection} from '../map/teaching/lowSteps.js'
@@ -5,7 +7,7 @@ import {onStairs} from '../map/teaching/stairAccess.js'
 import {onExhibit} from '../map/teaching/exhibitionPlan.js'
 import {exhibitionRoute} from '../map/teaching/exhibitionRoute.js'
 import { localPassage, underBridge } from '../map/grounds/passage.js'
-import { shortLanding } from '../map/teaching/landingsLocal.js'
+import { shortLanding, terraceRoute } from '../map/teaching/landingsLocal.js'
 import { onWalk } from '../map/grounds/promenade.js'
 import { teachingAisles, sideAisles } from '../map/teaching/aisles.js'
 import { coords, straight, groundPoint } from '../map/grounds/walkways.js'
@@ -85,12 +87,15 @@ function staircase(a, b) {
 const upperPath = upstairs(canStand, surface, dormRoutes, trail)
 const exhibit=exhibitionRoute(canStand,surface,findTrail)
 const lowRoutes=localStairs(canStand,surface,trail)
+const travelSouth=southRoutes(canStand,surface,trail)
 export function trail(a,pin){
   if(a.fir)return aroundFir(a,trail({...a,fir:false},pin))
   if(!pin)return null
+  if(beyondSurvey(a)||beyondSurvey(pin))return travelSouth(a,pin)
   if(lowSection(a)||lowSection(pin))return lowRoutes(a,pin)
   if(onExhibit(a)||onExhibit(pin))return exhibit(a,pin)
-  return onStairs(a,pin,canStand,surface,findTrail)??findTrail(a,pin)
+  const path=onStairs(a,pin,canStand,surface,findTrail)??findTrail(a,pin)??terraceRoute(a,pin,trail)
+  return alignEndDoors(a,path,straight)
 }
 function findTrail(a, pin) {
   if (!pin) return null
@@ -186,7 +191,7 @@ export function updateTrail(g) {
   if (
     p &&
     !a.out &&
-    (lowSection(a) || lowSection(p) || (a.y < -0.4 && !sportLevel(a)) ||
+    (beyondSurvey(a) || beyondSurvey(p) || lowSection(a) || lowSection(p) || (a.y < -0.4 && !sportLevel(a)) ||
       a.y > 1 ||
       (p.y < -0.4 && !sportLevel(p)) ||
       p.y > 1 ||
@@ -240,6 +245,16 @@ export function updateTrail(g) {
   while (pts.length > 1 && len(a, pts[0]) < 1.55 && (!a.fir || !throughFir(a,pts[1],.29)) && straight(a, pts[1])) pts.shift()
 }
 export function routeGround(g, a, dest) {
+  if(beyondSurvey(a)||beyondSurvey(dest)){
+    let path=a.southPath
+    if(!path||len(path,dest)>2||g.t>path.until)
+      path=a.southPath={x:dest.x,z:dest.z,until:g.t+1.4,points:trail(a,dest)}
+    const pts=path.points
+    if(!pts?.length)return null
+    while(pts.length>1&&len(a,pts[0])<.39)pts.shift()
+    const d=Math.max(.1,len(a,pts[0]))
+    return [(pts[0].x-a.x)/d,(pts[0].z-a.z)/d]
+  }
   if (!g.path || len(g.path, dest) > 4 || g.t > g.path.until) {
     g.path = { x: dest.x, z: dest.z, until: g.t + 1.8, dist: directions(dest) }
   }

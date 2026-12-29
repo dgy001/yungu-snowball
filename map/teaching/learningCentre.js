@@ -6,6 +6,8 @@ import {local} from './washPlan.js'
 
 export const stacks={
   // depth, height, width per section, number of sides
+  roundStack:[1.56,.974,1.56,1],
+  softCircle:[2.094,.633,2.094,1],
   bookwall:[.351,2.546,.785,1],
   bookstack:[.609,1.574,.785,2],
   pictureRack:[.795,1.129,.875,2],
@@ -22,15 +24,13 @@ for(const [x,z]of [[38.18,-98.209],[46.578,-98.194],[54.923,-98.179]]){
 for(const x of [36.69,40.11,44.05,47.11]){
   add(1150,['bookstack',x,-102.27,0,4])
 }
-add(1150,['pictureRack',52.016,-102.11,0,3],['pictureRack',55.174,-102.11,0,3])
+add(1150,['roundStack',52.792,-100.34,0,1],['roundStack',55.962,-103.39,0,1])
 for(const x of [37.8,44.89,52.78]){
   for(const s of [-1,1])add(1150,['group',x+s*.713,-106.42,1],['group',x+s*.713,-109.5,1])
 }
 add(1150,['presentation',57.732,-107.66,0],['plant',57.442,-105.297,0],
-  ['settee',36.73,-112.81,1],['tea',36.73,-111.71,1],
-  ['lounge',38.265,-112.24,2],['lounge',39.619,-112.24,0],
-  ['settee',41.08,-112.81,1],['tea',41.08,-111.71,1],
-  ['pictureRack',45.593,-112.69,1,4],['pictureRack',49.989,-112.69,1,3],
+  ['softCircle',36.73,-112.553,1,1],['softCircle',41.08,-112.553,0,1],
+  ['roundStack',45.593,-112.69,1,1],['pictureRack',49.989,-112.69,1,3],
   ['island',55.717,-112.102,1],['plant',57.917,-113.568,2])
 for(const x of [32.39,35.62,38.91,41.044,45.69,48.93])
   add(2150,['bookstack',x,-111.394,0,5])
@@ -51,6 +51,10 @@ export function readingLayout(f,i,r,items){
   return items
 }
 export function stackParts(stage,type,x,y,z,q,count,seed){
+  if(type==='roundStack'||type==='softCircle'){
+    stage(type,seed%2,x,y,z,q)
+    return
+  }
   const [,height,pitch,faces]=stacks[type], n=type==='stackEnd'?2:count
   for(let j=0;j<n;j++){
     const width=type==='stackEnd'?pitch*.5*(count??1):pitch
@@ -65,5 +69,29 @@ export function stackParts(stage,type,x,y,z,q,count,seed){
         if(faces===1)stage('bookCrown',(k+1)%4,a,y,b,q,1,type==='stackEnd'?.614:1,width)
       }
     }
+  }
+}
+
+// Rasterise discs by chords, leaving the curved corners free to walk past.
+// Lower and upper tiers have different radii. A low shot can pass under
+// the white table outside its support, above the surrounding fabric.
+export function roundVolumes(type,box) {
+  const slab=(r,b,t)=>{
+    const n=Math.ceil(2*r/.105),d=2*r/n
+    for(let k=0;k<n;k++){
+      const v=d*(k+.5)-r
+      box(0,v,2*Math.sqrt(r*r-v*v),d,b,t)
+    }
+  }
+  if(type==='roundStack'){
+    slab(.655,.015,.11)
+    slab(.78,.103,.147)
+    slab(.534,.146,.942)
+    slab(.745,.517,.56)
+    slab(.583,.929,.974)
+  }else{
+    slab(1.047,.023,.47)
+    slab(.212,.47,.608)
+    slab(.4125,.586,.633)
   }
 }

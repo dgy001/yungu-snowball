@@ -35,7 +35,7 @@ test('both monitor faces, drawers, and raised laptop lids stop snowballs on the 
     if(kind==='island'){
       const name=locationName({x,y,z})
       if(f===1&&i===150)assert.equal(name,'阅读区') // library service desk
-      else assert.ok(['办公区','办公研讨区','教师研讨区'].includes(name),[f,i,role,name].join('/'))
+      else assert.ok(['共享工位','协作区','讨论座'].includes(name),[f,i,role,name].join('/'))
       for(const s of [-1,1]){
         assert.ok(at(s*.239,-s*.149,1.03))
         assert.ok(at(s*.36,s*.617,.436))
@@ -69,7 +69,7 @@ test('both monitor faces, drawers, and raised laptop lids stop snowballs on the 
   }
   for(const [f,x,z,q]of removed){
     const [u,v]=axis[q],y=surface(x,z,[0,5.8,10.1,14.4,18.7][f]+.21)
-    assert.equal(locationName({x,y,z}),x<10?'资料区':x<100?'窗边等候区':'共享学习区')
+    assert.equal(locationName({x,y,z}),x<10?'书柜区':x<100?'窗边等候区':'共享学习区')
     assert.ok(canStand(x,z,y,.36),[f,x,z])
     for(const s of [-1,1]){
       assert.ok(!blocked(x+s*(u*.239+v*.149),y+1.03,z+s*(v*.239-u*.149),.035))
@@ -81,7 +81,7 @@ test('both monitor faces, drawers, and raised laptop lids stop snowballs on the 
 
 test('senior hall, classroom and office aisles have distinct labels and two-way routes',()=>{
   for(const [x,z,title,a,b,other]of [
-    [29.38,-109.85,'办公区',29.57,-100.58,'办公区'],
+    [29.38,-109.85,'共享工位',29.57,-100.58,'共享工位'],
     [110.36,-79.22,'普通教室',111.6,-76.18,'教学走廊'],
     [85.41,-75.12,'教学走廊',111.6,-76.18,'教学走廊']
   ]){

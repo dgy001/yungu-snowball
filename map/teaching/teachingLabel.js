@@ -48,7 +48,13 @@ for(const [f,,label,[x,z,u,v]]of [...changes,...infill]){
 }
 for(const [f,i,x,,z,,w,d] of clouds){
   if(roomUses.has(1000*f+i))continue
-  // Aisle and desk extents are bounded by both sides of the ceiling.
+  // In the two wings above the sport hall the ceiling stops before the
+  // window and the door reveal. Use the inner wall faces instead.
+  const bay=f===2 ? [105,108,109].indexOf(i) : f===3 ? [56,57,58].indexOf(i) : -1
+  if(bay>=0){
+    byFloor[f].push([84.34+8.4*bay,-33.01+.016*bay,1,0,0,8.198,4.587,'普通教室'])
+    continue
+  }
   byFloor[f].push([x,z,1,0,-w/2,w/2,d/2,'普通教室'])
 }
 for(const room of classrooms){
@@ -101,7 +107,7 @@ for(const [f,x,z,u,v,tag] of [
   [2,19.74,-102.375,47.62,-97.914,'阅读区'],
   [2,47.63,-103.505,59.35,-101.994,'教学走廊'],
 ])byFloor[f].push([x,(z+v)/2,1,0,0,u-x,(v-z)/2,tag])
-// The zone start is on the shared extension, before the folding glass.
+// The shared extension outside the folding glass is part of the gallery.
 for(const {x,y,z}of classrooms){
   byFloor[stories.indexOf(y)].push([x,z+1.902,1,0,-4.18,4.18,1.976,'弹簧教室外廊'])
 }

@@ -1,3 +1,4 @@
+import {nearGroundDoor} from '../map/grounds/groundDoors.js'
 import {subsidence} from './festivalFaults.js'
 import {woodFloor, woodHit, shelterHit} from './festivalPaths.js'
 import { insideFir, throughFir, trunkRadius } from './festival.js'
@@ -95,7 +96,14 @@ export function clear(a, b) {
       const x=a.x+dx*f,z=a.z+dz*f
       if(woodHit(x,y,z) || (y<2 && y<.09+subsidence(x,z) && base(x,z,y)===.044))return false
     }
-    if (intersects(a.x + dx * f, a.z + dz * f, y - 0.045, y + 0.045)) return false
+    const x=a.x+dx*f,z=a.z+dz*f
+    if (intersects(x,z,y-.045,y+.045)) return false
+    if(nearGroundDoor(x,y,z)){
+      for(const k of [-2,-1,1,2]){
+        const t=k/(5*count),h=y+t*dy
+        if(intersects(x+t*dx,z+t*dz,h-.045,h+.045))return false
+      }
+    }
   }
   for (const ob of obstacles) {
     const t = clamp(((ob.x - a.x) * dx + (ob.z - a.z) * dz) / (q || 1), 0, 1),

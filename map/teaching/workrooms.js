@@ -274,6 +274,24 @@ export function workParts(type,v,{box,part,tube,rounded,detail}){
     plant(-.01,.759,-.556,1.033)
     notebooks(.022,.759,.398,3)
     detail(false)
+  }else if(type==='bookCart'){
+    const blue='#497070'
+    for(const s of [-1,1]){
+      for(const k of [-1,1]){
+        box(graphite,.171*k,.047,.239*s,.058,.087,.085,metal)
+        box(steel,.171*k,.102,.239*s,.033,.067,.037,metal)
+      }
+      box(blue,0,.51,.284*s,.49,.84,.032,metal)
+      box(oak,0,.948,.284*s,.422,.035,.047,wood)
+    }
+    for(const y of [.145,.538]){
+      box(edge,0,y-.016,0,.463,.032,.561,wood)
+      box(oak,-.185,y+.155,0,.019,.31,.564,wood)
+      files(-.018,y,-.227,8+v,3*v+(y>.2?3:0))
+      box(blue,.206,y+.061,0,.017,.061,.562,metal)
+    }
+    box(cream,0,.898,0,.518,.035,.606,laminate)
+    notebooks(.024,.916,.048,2)
   }else if(type==='copier'){
     box(graphite,0,.05,0,.517,.098,.557)
     box('#b6b7af',-.012,.411,0,.503,.646,.575,laminate)

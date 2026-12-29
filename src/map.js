@@ -1,9 +1,13 @@
+import {gardenLevel} from '../map/grounds/roofPlantPlan.js'
+import { landmarks } from '../map/grounds/destinations.js'
+import { frame, targets, layout, north, tilt } from '../map/grounds/atlasLayout.js'
+import { drawSite, atlasBase, atlasText, compass } from '../map/grounds/atlasDraw.js'
 import {faults} from './festivalFaults.js'
 import {arcadeFloor} from '../map/grounds/arcade.js'
 import {rainGrade} from '../map/sports/rainFloor.js'
 import {onReadingStair} from '../map/teaching/readingStair.js'
 import { bridgeTop, ringTop, onWalk } from '../map/grounds/promenade.js'
-import { locationName } from '../map/grounds/location.js'
+import { where, teachingFloor } from '../map/grounds/where.js'
 import { roofAt } from '../map/grounds/roofs.js'
 import { sportLevel, inPool, planHeight } from '../map/sports/levels.js'
 import { channel } from '../map/grounds/banks.js'
@@ -143,59 +147,11 @@ function upperDeck(){
   topSheet=canvas
   return canvas
 }
-function levelAt(y) {
-  let k = 0
-  for (let i = 1; i < 5; i++) if (Math.abs(levels[i] - y) < Math.abs(levels[k] - y)) k = i
-  return k
-}
 const atlas = new Image()
 atlas.src = url
-// Lay out and hit-test the same labels. At small sizes the theatre, gallery
-// and roof garden would otherwise all be drawn on top of one another.
-const mapSize = (w, h) => Math.min((h - 125) / 340, (w - 40) / 300)
-let cached
-function labels(s) {
-  if (cached?.scale === s) return cached.items
-  const size = Math.max(8, Math.min(13, 7 + s * 3)),
-    W = 300 * s,
-    H = 340 * s
-  const items = []
-  for (const area of [...zones, winterDestination,...stairPlaces]) {
-    const px = (area.x + 50) * s,
-      py = (area.z + 250) * s
-    const hw = area.name.length * size * 0.5 + 4
-    let best = Infinity,
-      at = null
-    for (let i = -6; i <= 6; i++)
-      for (let j = -6; j <= 6; j++) {
-        const x = Math.max(hw, Math.min(W - hw, px + 12 * i))
-        const y = Math.max(size, Math.min(H - 4, py - 6 + j * (size + 5)))
-        const delta = Math.hypot(x - px, y - py + 6)
-        if (delta >= best) continue
-        if (items.some((q) => Math.abs(q.x - x) < hw + q.hw && Math.abs(q.y - y) < size + 5))
-          continue
-        at = { x, y }
-        best = delta
-      }
-    items.push({ area, ...(at || { x: px, y: py - 6 }), size, px, py, hw })
-  }
-  cached = { scale: s, items }
-  return items
-}
-export function pickPoint(x, y, w, h) {
-  const s = mapSize(w, h)
-  let best = Infinity,
-    mark = null
-  for (const q of labels(s)) {
-    const dx = Math.abs(q.x + (w - s * 300) * 0.5 - x)
-    const dy = Math.abs(q.y - q.size * 0.35 + (h - s * 340) * 0.5 + 4 - y)
-    const dist = Math.hypot(Math.max(0, dx - q.hw), dy)
-    if (dist < best) {
-      best = dist
-      mark = q.area
-    }
-  }
-  return best < Math.max(15, s * 10) ? mark : null
+export const destinations=[...landmarks,...zones,winterDestination,...stairPlaces]
+export function pickPoint(x,y,w,h,pin,player){
+  return targets(layout(frame(w,h),destinations,pin,player),x,y)
 }
 export function radar(ctx, g, yaw, w, h, large) {
   const mini = w < 800 || h < 510,
@@ -227,51 +183,23 @@ export function radar(ctx, g, yaw, w, h, large) {
   const dorm = residenceFloor(b)
   const lower = b.y < -0.45 && channel(b.x,b.z)===undefined && !inTheatre(b) && !sportLevel(b)
   const upper=onUpperDeck(b)
-  const floor = dorm >= 0 ? dorm : upper ? storeys.length-1 : levelAt(b.y)
+  const floor = dorm >= 0 ? dorm : upper ? storeys.length-1 : teachingFloor(b.y)
   const roof=roofAt(b)
+  const planted=gardenLevel(b,stack)||roof?.name==='屋顶花园'
   const low=lowSection(b)
-  const atStand=low==='north'||low==='south'
+  const atStand=low==='north'||low==='south'||(b.x>40&&b.x<54&&Math.abs(b.z)<23)
   const indoor =
-    !b.flying && !roof &&
+    !b.flying && !roof && !planted &&
     (dorm >= 0 || upper ||
       (b.y < 21.25 &&
         ((b.z < -74 && b.z > -233 && b.x > -12 && b.x < 134) ||
           (b.x > 56 && b.x < 165 && b.z < -4 && b.z >= -74))))
-  const s = large ? mapSize(w, h) : R / (indoor ? 18 : 42)
+  const f=large&&frame(w,h)
+  const s = large ? f.scale : R / (indoor || (b.z< -375&&b.z> -470)?18:42)
   const W = 300 * s,
     H = 340 * s
   if (large) {
-    ctx.fillStyle = '#041829bc'
-    ctx.fillRect(0, 0, w, h)
-    ctx.translate(w / 2 - W / 2, h / 2 - H / 2 + 4)
-    ctx.fillStyle = '#0c2b37'
-    ctx.beginPath()
-    ctx.roundRect(-8, -40, W + 16, H + 80, 16)
-    ctx.fill()
-    txt(
-      '全校地图   /   ' +
-        (roof ? roof.name : low?locationName(b):upper ? '教学楼屋面' : channel(b.x,b.z)!==undefined || onWalk(b) || rainGrade(b.x,b.z)!==undefined ? locationName(b) : sportLevel(b)
-          ? inPool(b.x, b.z)
-            ? '游泳馆'
-            : '下沉球馆'
-          : b.y < -0.4
-            ? lower
-              ? '地下一层'
-              : '剧场'
-            : floor + 1 + 'F') +
-        '   ·   点击地名导航',
-      W / 2,
-      -15,
-      Math.min(14, W / 17),
-    )
-    for (const [i, str, col] of [
-      [0, '▲ 你', '#fff'],
-      [1, '● 队友', '#66ffd2'],
-      [2, '● 目击', '#ff7c82'],
-      [3, '◆ 金铃', '#ffd354'],
-    ]) {
-      txt(str, W / 2 + (i - 1.5) * Math.min(74, W / 4), H + 25, 12, col)
-    }
+    atlasBase(ctx,w,h,f)
   } else {
     ctx.translate(X, Y)
     circle(0, 0, R + 1, '#12303d', 'white')
@@ -285,7 +213,7 @@ export function radar(ctx, g, yaw, w, h, large) {
   }
   if (atlas.naturalWidth) ctx.drawImage(atlas, 0, 0, W, H)
   if(athletics.naturalWidth && !lower) ctx.drawImage(athletics,0,166*s,110*s,168*s)
-  if ((large || indoor || atStand || rainGrade(b.x,b.z)!==undefined) && !roof && plans.naturalWidth) {
+  if ((large || indoor || atStand || rainGrade(b.x,b.z)!==undefined) && !roof && !planted && plans.naturalWidth) {
     const sheet = Math.min(floor, levels.length - 1)
     if (lower) {
       ctx.fillStyle = '#092533cf'
@@ -342,6 +270,7 @@ export function radar(ctx, g, yaw, w, h, large) {
     }
     ctx.restore()
   }
+  drawSite(ctx,s,b,large,planted,upper,lower)
   const px = (o) => (o.x + 50) * s,
     pz = (o) => (o.z + 250) * s
   if(g.me.fir){
@@ -422,29 +351,6 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.restore()
     circle(x, z, 5, '#24bbff', 'white')
   }
-  if (large) {
-    const places = labels(s)
-    for (const q of places) {
-      const { px, py, x, y } = q
-      if (Math.hypot(px - x, py - y) > 12) {
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.lineTo(x, y - 3)
-        ctx.lineWidth = 1
-        ctx.strokeStyle = '#baddea85'
-        ctx.stroke()
-      }
-      circle(px, py, 1.8, q.area === g.pin ? '#ffdd6a' : q.area===winterDestination?'#ffaf51':'#8ec7d9')
-    }
-    for (const { area, x, y, size } of places)
-      txt(
-        area.name,
-        x,
-        y,
-        size,
-        area === g.pin ? '#76edff' : area===winterDestination?'#ffde98':area === g.area && g.rule ? '#ffdd6a' : '#e0f1fa',
-      )
-  }
   if (g.rule) {
     circle(px(g.area), pz(g.area), 5 * s, '#ffdf5366', '#ffdf53')
     if (!large) {
@@ -470,8 +376,11 @@ export function radar(ctx, g, yaw, w, h, large) {
       )
     }
   if (large) {
-    ctx.translate(px(b), pz(b))
-    ctx.rotate(yaw + Math.PI / 2)
+    atlasText(ctx,f,layout(f,destinations,g.pin,b),g)
+    const [ax,ay]=f.project(b.x,b.z)
+    if(ax<f.left||ax>f.right||ay<f.top||ay>f.bottom){ctx.restore();return}
+    ctx.translate(ax,ay)
+    ctx.rotate(yaw + Math.PI / 2+tilt)
   } else {
     ctx.restore()
     ctx.fillStyle = '#e8f7ff28'
@@ -480,14 +389,13 @@ export function radar(ctx, g, yaw, w, h, large) {
     ctx.arc(0, 0, R, -2.4, -0.74)
     ctx.fill()
     ctx.restore()
-    if (!mini)
-      txt(
-        locationName(b) +
-          (upper ? '  ·  RF' : indoor && b.y >= -0.4 ? '  ·  ' + (floor + 1) + 'F' : ''),
-        0,
-        R + 21,
-        13,
-      )
+    const bearing=Math.atan2(north[1],north[0])-yaw-Math.PI/2
+    const r=R-(mini?12:15)
+    compass(ctx,Math.cos(bearing)*r,Math.sin(bearing)*r,bearing,mini?5.7:8.1)
+    if (!mini) {
+      const label=where(b)
+      txt(label,0,R+21,label.length>16?11.5:13)
+    }
   }
   ctx.beginPath()
   ctx.moveTo(0, -9)

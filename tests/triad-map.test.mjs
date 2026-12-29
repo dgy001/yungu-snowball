@@ -139,7 +139,7 @@ test('all five short ground and raised links also work with guidance, at the cor
     route({x:x-2.15,y:y+.018,z},{x:x+2.15,y:y+.018,z})
   }
   const p=spot(86.25,-125.6,0)
-  assert.equal(locationName(p),'东侧连廊')
+  assert.equal(locationName(p),'临河连廊')
   assert.equal(levelPixel(stack(p.x,p.z),0),floorColour)
   assert.equal(levelPixel([0,0,10.125,10.25],0),null)
 })

@@ -38,9 +38,9 @@ test('Auditorium and north car park share a plan but never floor, route, sign or
   for(const z of [-110,-118]){
     const a={x:55,y:surface(55,z,-4.1),z}
     const b={x:75,y:surface(75,z,-4.1),z}
-    assert.equal(locationName(a),'北区地库')
+    assert.equal(locationName(a),'教学楼地库')
     assert.equal(inTheatre(a),false)
-    assert.equal(locationName({...a,y:0}),'剧场舞台')
+    assert.equal(locationName({...a,y:0}),'剧场观众席')
     assert.equal(inTheatre({...a,y:0}),true)
     assert.ok(clear(a,b))
     for(const [u,v] of [[a,b],[b,a]]){

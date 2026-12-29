@@ -1,3 +1,4 @@
+import { doorWings } from '../grounds/groundDoors.js'
 import { floorGraph } from '../../src/floorGraph.js'
 
 // Ground floor, northern teaching wings. Some 0.9 m doorways and desk aisles
@@ -30,6 +31,7 @@ export function teachingAisles(stand,surface,street) {
 // Never connect across the sunken sports floor, or through dining glass.
 export function sideAisles(stand,surface,street) {
   const wings=[
+    ...doorWings,
     [57,-96,16,19,[[71.5,-81],[72,-91]]],
     [124,-84,14,26,[[132.25,-67.5],[131.5,-69.5]]],
   ]

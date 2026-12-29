@@ -178,8 +178,8 @@ test('draw stair mouths on the levels where they open, including the roof and do
   assert.ok(onUpperDeck(south))
   assert.ok(!onUpperDeck({...south,y:18.77}))
   assert.ok(!onUpperDeck({...south,flying:true}))
-  assert.equal(stairName(south),'中庭西南梯')
-  assert.equal(stairName({x:133.48,z:-69.73,y:3.643}),'中庭东北梯')
+  assert.equal(stairName(south),'中庭东北梯')
+  assert.equal(stairName({x:133.48,z:-69.73,y:3.643}),'中庭西南梯')
   assert.equal(stairName({x:11,z:-121.97,y:5.8}),undefined)
 })
 

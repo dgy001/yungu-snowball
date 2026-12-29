@@ -1,6 +1,6 @@
 // Points midway between the two surveyed deck edges, in X, Y, Z order.
 // The rise belongs to the deck. The ice remains below it.
-export const centreline = [
+export const sourceLine = [
   [89.5332, 0.0, -238.3885],
   [90.9601, 0.0916, -237.8122],
   [92.3799, 0.1827, -237.2361],
@@ -51,17 +51,71 @@ export const centreline = [
   [142.4434, 0.0916, -222.0548],
   [143.2509, -0.0, -222.0394],
 ]
-export function bridgeTop(x,z) {
-  if (z< -240.4||z> -220.08||x<89.15||x>143.99) return
-  let i=1,j=centreline.length-1
-  while(i<j) {
-    const h=(i+j)>>1
-    if(centreline[h][0]<x)i=h+1
-    else j=h
+// The archived mesh lands on the wrong bank. The aerial and site plan show
+// one crossing, between the end of the campus path and the play field. Keep
+// the deck profile, cut timbers and piers together in the new alignment.
+const [ax,,az]=sourceLine[0], [bx,,bz]=sourceLine.at(-1)
+const L=Math.hypot(bx-ax,bz-az), c=(bx-ax)/L, s=(bz-az)/L
+const dx=66-ax, dz=-312-az, span=Math.hypot(dx,dz)
+export function onSite(x,z) {
+  const t=((x-ax)*c+(z-az)*s)/L
+  const u=((z-az)*c-(x-ax)*s)*1.48/span
+  // Sections in the survey are more closely spaced towards the far end.
+  const along=t-.316*t*(1-t)
+  return [ax+dx*along-dz*u,az+dz*along+dx*u]
+}
+export const centreline = sourceLine.map(([x,y,z])=>{
+  const [u,v]=onSite(x,z)
+  return [u,y,v]
+})
+
+// Project onto both actual edges rather than assuming a constant width.
+// At the skew ends the two corners are on different Z coordinates.
+function edgeAt(edge,z){
+  let l=1,r=edge.length-1
+  while(l<r) {
+    const i=(l+r)>>1
+    if(edge[i][2]>z)l=i+1
+    else r=i
   }
-  const [a,h,b]=centreline[i-1],[u,k,v]=centreline[i]
-  const t=Math.max(0,Math.min(1,(x-a)/(u-a)))
-  if (Math.abs(z-b-(v-b)*t)<1.82) return h+t*(k-h)
+  const [x,h,a]=edge[l-1], [u,k,b]=edge[l]
+  const t=(z-a)/(b-a)
+  return [x+(u-x)*t,h+(k-h)*t]
+}
+// Half the span of the recovered deck sections, in millimetres. The
+// cross slope stays level but the deck widens and the sections skew.
+const offset = [
+  [-156,1456],[-156,1460],[-154,1465],[-149,1470],[-141,1477],[-131,1484],[-118,1493],
+  [-104,1503],[-86,1513],[-67,1523],[-45,1535],[-22,1548],[4,1560],[31,1573],
+  [60,1586],[90,1599],[120,1613],[153,1627],[185,1640],[218,1654],[251,1668],
+  [284,1682],[316,1697],[347,1711],[376,1725],[405,1740],[432,1754],[458,1769],
+  [482,1782],[504,1796],[525,1808],[544,1819],[562,1830],[579,1839],[595,1847],
+  [609,1854],[621,1859],[632,1864],[642,1867],[651,1869],[658,1870],[664,1870],
+  [668,1871],[672,1869],[674,1867],[674,1865],[674,1862],[673,1858],[669,1854],
+]
+export const sourceEdges=[-1,1].map(sign=>sourceLine.map(([x,y,z],i)=>{
+  const [u,v]=offset[i]
+  return [x+sign*u*.001,y,z+sign*v*.001]
+}))
+export const edges=sourceEdges.map(edge=>edge.map(([x,y,z])=>{
+  const [u,v]=onSite(x,z)
+  return [u,y,v]
+}))
+function beyond(a,b,x,z){
+  return (x-a[0])*(b[2]-a[2])-(z-a[2])*(b[0]-a[0])
+}
+export function bridgeSection(x,z){
+  if(z> -236||z< -315.2||x<61||x>94)return
+  const [a,b]=edges
+  const [lx,lh]=edgeAt(a,z), [rx,rh]=edgeAt(b,z)
+  const inset=Math.min(x-lx,rx-x)
+  if(inset<-.33)return
+  if(beyond(a[0],b[0],x,z)<-.45||beyond(a.at(-1),b.at(-1),x,z)>.45)return
+  const top=Math.max(0,lh+(rh-lh)*(x-lx)/(rx-lx))
+  return {top,inset}
+}
+export function bridgeTop(x,z) {
+  return bridgeSection(x,z)?.top
 }
 // Five concentric treads of the riverside amphitheatre.
 export function ringTop(x,z) {

@@ -1,9 +1,14 @@
+import {fillStand} from '../map/sports/standBase.js'
+import {fitGroundDoors} from '../map/grounds/groundDoors.js'
+import {roofPlantSolids} from '../map/grounds/roofPlantPlan.js'
+import { entranceSolids } from '../map/grounds/perimeterPlan.js'
+import {southColumn} from '../map/grounds/southContact.js'
 import {gearVolumes} from '../map/grounds/equipmentPlan.js'
 import {fitStairPortals} from '../map/teaching/stairPortals.js'
 import {fitNorthWell} from '../map/teaching/northWell.js'
 import {fitRoofDoors} from '../map/teaching/roofThresholds.js'
 import {fitMainStairs,fitGalleryStairs} from '../map/teaching/stairContact.js'
-import {fitLowSteps} from '../map/teaching/lowSteps.js'
+import {fitLowSteps,fitBoothBase} from '../map/teaching/lowSteps.js'
 import {fitStairCores} from '../map/teaching/stairFit.js'
 import {fitTreads} from '../map/teaching/treadPlan.js'
 import {fitArcade} from '../map/grounds/arcade.js'
@@ -36,7 +41,8 @@ import { stageVolumes } from '../map/teaching/stage.js'
 import { pantryVolumes } from '../map/residence/pantry.js'
 import { swimVolumes,startingVolumes } from '../map/sports/swimHall.js'
 import { fitThresholds } from '../map/teaching/stallClearance.js'
-import { balustrade } from '../map/grounds/footbridge.js'
+import {entryColumn,fitEntryGrid} from '../map/grounds/bridgeEntry.js'
+import { releaseOldDeck, deckColumn } from '../map/grounds/deckContact.js'
 import { netting } from '../map/sports/netting.js'
 import { airGaps } from '../map/teaching/thresholds.js'
 import { surveyTrack } from '../map/sports/footprint.js'
@@ -79,8 +85,7 @@ for (const patch of [
   edits(layoutSolids(precise), () => []),
   edits([...hallVolumes(), ...pantryVolumes(), ...stageVolumes(), ...swimVolumes(), ...startingVolumes()], () => []),
   edits([...netting,...boundarySolids,...blackoutCurtains], () => []),
-  edits([...playSolids(), ...landmarkVolumes(), ...walkVolumes()], () => []),
-  edits(balustrade, () => []),
+  edits([...entranceSolids(), ...roofPlantSolids(), ...playSolids(), ...landmarkVolumes(), ...walkVolumes()], () => []),
 ])
   for (const [key, extra] of patch) {
     const [x, z] = pointOf(key)
@@ -132,6 +137,8 @@ poolGallery((x,z,wall)=>{
   if(base.length&&base[0]<-1.1)throw Error('Unexpected lower floor overlap at '+[x,z])
   subfloor.set(key,[-6,-6,-5.75,wall?-.25:-5.75,...base])
 })
+releaseOldDeck(updated,survey,cellKey)
+fitEntryGrid(updated,survey,cellKey)
 addIce((x,z)=>updated.get(cellKey(x,z)) ?? survey(x,z), (x,z,c)=>updated.set(cellKey(x,z),c))
 addDrive(
   (x,z) => subfloor.get(cellKey(x,z)) ?? updated.get(cellKey(x,z)) ?? survey(x,z),
@@ -276,6 +283,8 @@ fitComponents([...precise,...boardSolids,...teachingBoardParts],jambs,changed,st
 // dining contact lookup. Keep exact component footprints in stack().
 edits(boardSolids,()=>[],markPatch)
 fitStairCores(jambs,changed,stackBase,overlapsPatch)
+fitBoothBase(changed,stackBase,overlapsPatch,cellKey)
+fillStand(changed,stackBase,overlapsPatch,cellKey)
 fitLowSteps(jambs,changed,stackBase,overlapsPatch,cellKey)
 fitRoofDoors(jambs,changed,stackBase,overlapsPatch,cellKey)
 fitMainStairs(jambs,changed,stackBase,overlapsPatch,cellKey)
@@ -283,11 +292,21 @@ fitGalleryStairs(jambs,changed,stackBase,overlapsPatch,cellKey)
 fitNorthWell(jambs,changed,stackBase,overlapsPatch,cellKey)
 fitRainSteps(jambs,changed,stackBase,overlapsPatch,cellKey)
 fitStairPortals(jambs,changed,stackBase,overlapsPatch,cellKey)
+fitGroundDoors(jambs,changed,stackBase,overlapsPatch,cellKey)
 function stackBase(x, z) {
   const key = cellKey(x, z)
   return changed.get(key) ?? subfloor.get(key) ?? survey(x, z)
 }
 export function stack(x, z) {
+  if(z < -236 && x>61 && x<94) {
+    const deck=deckColumn(x,z)
+    if(deck)return deck
+  }
+  if(z < -233.26 && z > -239.45 && x>87.38 && x<93.4){
+    const ramp=entryColumn(x,z)
+    if(ramp)return ramp
+  }
+  if(z < -249.87)return southColumn(x,z)
   const key = cellKey(x, z)
   const exact = jambs.get(key)
   return exact ? exact(x, z) : changed.get(key) ?? subfloor.get(key) ?? survey(x, z)

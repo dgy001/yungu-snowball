@@ -1,3 +1,4 @@
+import {airLeg,leaveRoof} from './freeLandings.js'
 // The membrane over the outdoor courts has curved spans. The load-bearing
 // trusses below it, the roof itself and the courts are three separate levels.
 import { floorGraph } from '../../src/floorGraph.js'
@@ -18,6 +19,9 @@ export function roofRoute(r,a,b) {
 // Ground-only searches must never route bots through a ceiling. Player
 // guidance connects two real walking paths with a marked open-air segment.
 export function guidedRoute(a,b,walk) {
+  return connected(a,b,walk)??leaveRoof(a,b,(p,q)=>connected(p,q,walk))
+}
+function connected(a,b,walk) {
   const start=roofAt(a), end=roofAt(b)
   if (start===end) return walk(a,b)
   const at=([x,z])=>({x,z,y:surface(x,z)})
@@ -26,6 +30,6 @@ export function guidedRoute(a,b,walk) {
   const before=walk(a,from), after=walk(to,b)
   if (!before || !after) return null
   const y=start && end ? 32 : (start || end).height
-  return [...before, {...from,y,air:'rise'}, {...to,y,air:'cross'}, {...to,air:'land'},
+  return [...before, ...airLeg(from,to,y),
     ...after.filter(p=>Math.hypot(p.x-to.x,p.z-to.z)>.02)]
 }

@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
-import {sides,fins,deckCoordinates} from '../map/grounds/footbridge.js'
+import {sides,fins,deckCoordinates,oldApron} from '../map/grounds/footbridge.js'
 import {centreline} from '../map/grounds/promenade.js'
 import {blocked,canStand,surface} from '../src/motion.js'
 import {walk} from './walk.mjs'
@@ -23,6 +23,7 @@ test('the recovered boardwalk has continuous cross-board coordinates on 96 deck 
     const uv=deckCoordinates(xyz,flags)
     for(let k=0;k<n;k++)if(flags[12*k]===12){
       const line=uv.subarray(6*k,6*k+6)
+      assert.equal(oldApron(xyz,9*k),line[0]===0)
       if(line[0]===0){other++;assert.ok(line.every(v=>v===0));continue}
       mapped++
       for(const i of [0,2,4]){

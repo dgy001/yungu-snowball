@@ -6,7 +6,7 @@ export const meadow = `
    if(max(bounds.x,bounds.y)<0.){
      vec3 bed=texture2D(meadowMap,terrainUV).rgb;
      float clipEast=1.-smoothstep(233.,236.,p.x);
-     float zone=smoothstep(.04,.92,bed.r)*clipEast;
+     float zone=smoothstep(.04,.92,bed.r)*clipEast*(1.-smoothstep(-5.,0.,max(bounds.x,bounds.y)));
      // The flecks in the close photograph must not form regular rows at
      // the scale of the whole quad. Rotate the two physical weave sizes.
      vec2 clump=mat2(.819,.574,-.574,.819)*p;

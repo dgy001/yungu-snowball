@@ -1,3 +1,4 @@
+import {projectRoom,leg,ovalContact,whiteTop} from './projectTable.js'
 import {pairRooms,classroomPairs,pairPieces,deskLift} from './publishedPairs.js'
 import {westGroup,publishedGroup,componentHits} from './surveyLayout.js'
 import {meetings,meetingLayout} from './meetingPlan.js'
@@ -19,7 +20,7 @@ import {commonVolume,specialSizes,commonsSolids} from './commonsPlan.js'
 import {storageChanges,scienceKind,scienceSolids,benchSolids} from './sciencePlan.js'
 import {sharedLayout,sharedPiece} from './sharedRooms.js'
 import {returnVolumes} from './caseReturns.js'
-import {readingLayout,stacks} from './learningCentre.js'
+import {readingLayout,stacks,roundVolumes} from './learningCentre.js'
 import {interiorAisles} from './interiorAisles.js'
 import {studioContents,studioSolids} from './studioPlan.js'
 import {arrangeTables} from './tableGroups.js'
@@ -46,7 +47,7 @@ export const desks = {
   meeting:[1.16,1.616,.761,0],
   pupil: [.59, 1.30, .731, .19],
   group: [1.10, 1.40, .735, 0],
-  lab: [1.14, 1.75, .834, 0],
+  lab: [...whiteTop,0],
   art: [1.14, 1.74, .778, 0],
   study: [1.08, 1.71, .744, 0],
 }
@@ -100,7 +101,8 @@ export function layoutSolids(fine) {
     const panel=writingWall(f,i)
     for (const [type,x,z,turn,span] of items) {
       const pair=type==='pupil'&&pairRooms.has(f*1000+i)
-      const target=fine&&(pair||type==='c10Desk'||type==='c10Chair')?fine:result
+      const oval=type==='lab'&&projectRoom(f,i)
+      const target=fine&&(pair||oval||type==='roundStack'||type==='softCircle'||type==='c10Desk'||type==='c10Chair')?fine:result
       const box = localBox(target,x,y,z,turn)
       if(pair){
         pairPieces(x,z,turn,(piece,u,v,q)=>{
@@ -117,6 +119,8 @@ export function layoutSolids(fine) {
       else if(variant==='bookTrolley'||variant==='mediaUnit'){
         box(0,0,.492,1.087,.065,.976)
         box(0,-.247,.33,.248,.971,1.061)
+      }else if(type==='roundStack'||type==='softCircle'){
+        roundVolumes(type,box)
       }else if (stacks[type]){
         const [w,h,pitch]=stacks[type]
         box(0,0,w,pitch*(span??1),0,h)
@@ -125,12 +129,14 @@ export function layoutSolids(fine) {
       else if (footprints[type]) workVolumes(type,box)
       else if (desks[type]) {
         const [w,d,h,u] = desks[type]
-        box(u,0,w-.05,d-.05,h-.105,h)
+        if(oval)ovalContact(box)
+        else box(u,0,w-.05,d-.05,h-.105,h)
         for (const side of sides(type)) for (const j of [-1,1]) {
           const edge=u+side*(w*.5+.138), dz=j*seatZ(type), rise=h-.735
           box(edge,dz,.35,.354,.394+rise,.473+rise)
           box(edge+side*.184,dz,.058,.36,.455+rise,h+.092)
-          box(u+side*(w*.5-.068),j*(d*.5-.082),.03,.03,0,h-.08)
+          if(oval)box(u+side*leg[0],j*leg[1],.052,.052,0,h-.08)
+          else box(u+side*(w*.5-.068),j*(d*.5-.082),.03,.03,0,h-.08)
         }
         if(variant==='oakTable'){
           box(0,0,.135,1.115,h+.364,h+.446)

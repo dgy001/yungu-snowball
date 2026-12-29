@@ -1,3 +1,11 @@
+import {onVerge} from '../map/grounds/outerRoads.js'
+import {siteVisibility} from '../map/grounds/siteMesh.js'
+import {roofPlant} from '../map/grounds/roofPlant.js'
+import { teachingDetails } from '../map/teaching/galleryDetails.js'
+import { neighbourhood } from '../map/grounds/neighbourhood.js'
+import { entrances } from '../map/grounds/entrances.js'
+import { southCover, deckCover } from '../map/grounds/snowCover.js'
+import { southGround } from '../map/grounds/southGround.js'
 import { inReveal, overlook } from './festival.js'
 import { garlandLight } from './garlandLight.js'
 import {loadSkyField} from '../map/grounds/glazing.js'
@@ -185,7 +193,7 @@ function vegetation(scene, tree, positions) {
       alphaTest: 0.42,
     })
   function maple(x, z, h) {
-    if(channel(x,z)!==undefined || (x>42.6 && x<56 && z>35 && z<72.5)) return
+    if(!onVerge(x,z) || channel(x,z)!==undefined || (x>42.6 && x<56 && z>35 && z<72.5)) return
     for (let j = 0; j < 2; j++) {
       const geo = new T.PlaneGeometry(h, h),
         uv = geo.attributes.uv
@@ -201,8 +209,8 @@ function vegetation(scene, tree, positions) {
   for (let j = 0; j < 155; j++) {
     maple(-92 - rnd()*21, -296 + j*2.72, 6 + rnd()*12)
     if(j<105) maple(-84.7 + rnd()*1.2, -286+j*3.78, 6+rnd()*5)
-    maple(-100+rnd()*90, -317-rnd()*38, 8+rnd()*16)
-    maple(36 + rnd()*332, -307-rnd()*23, 6+rnd()*11)
+    maple(-116+rnd()*48, -317-rnd()*191, 8+rnd()*16)
+    maple(36 + rnd()*332, -556-rnd()*23, 6+rnd()*11)
     const z = -229+2.63*j
     if(z> -152) maple(315+z*.144+rnd()*17, z, 7+rnd()*10)
     maple(-111+3*j, 175+rnd()*25, 7+rnd()*10)
@@ -499,11 +507,11 @@ function snowfall(scene, shelter) {
   g.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
   g.setAttribute('rnd', new T.Float32BufferAttribute(rs, 1))
   const m = new T.ShaderMaterial({
-    uniforms: { t: { value: 0 }, s: { value: 900 }, shelter: { value: shelter } },
+    uniforms: { t: { value: 0 }, s: { value: 900 }, shelter: { value: shelter }, southShelter:{ value:southCover() } },
     transparent: true,
     depthWrite: false,
     vertexShader: `
- uniform sampler2D shelter;uniform float t; uniform float s;attribute float rnd;varying float fade;
+ uniform sampler2D shelter, southShelter;uniform float t; uniform float s;attribute float rnd;varying float fade;
  void main(){
  vec3 p=position+vec3(t*.47+sin(t+rnd*53.)*.47,-t*(.79+rnd*1.28),t*.21);
  p=mod(p-cameraPosition+vec3(27.,13.,27.),vec3(54.,26.,54.))-vec3(27.,13.,27.);
@@ -511,7 +519,8 @@ function snowfall(scene, shelter) {
  gl_Position=projectionMatrix*v;
  gl_PointSize=clamp(s*(.009+.044*rnd)/-v.z,1.3,26.);
  p+=cameraPosition;vec2 coord=vec2((p.x+50.)/300.,1.-(p.z+250.)/340.);
- float ht=texture2D(shelter,coord).r*31.875-.125;
+ float roof=p.z < -250. ? texture2D(southShelter,vec2(coord.x,1.-(p.z+500.)/250.)).r : texture2D(shelter,coord).r;
+ float ht=roof*31.875-.125;
  fade=smoothstep(ht,ht+.46,p.y)*smoothstep(.32,2.,-v.z)*(1.-smoothstep(16.,28.,distance(p,cameraPosition)));
  }`,
     fragmentShader: `varying float fade;
@@ -550,6 +559,12 @@ export async function field(scene,volumeLimit=256) {
     tex.anisotropy = 8
   }
   updateRoof(tex.shelter)
+  const cover=tex.shelter.image.getContext('2d')
+  cover.save()
+  cover.scale(4,4)
+  cover.translate(50,250)
+  deckCover(cover)
+  cover.restore()
   const illumination=skyAtlas(tex.shelter)
   const items = furnishings(scene)
   const garden=await gardens(scene)
@@ -679,7 +694,14 @@ export async function field(scene,volumeLimit=256) {
     } else if (o.name === 'Field_Stand' || o.name === 'Goals') o.castShadow = true
   })
   const ext = floodplain(scene,extSnow)
-  groves(scene)
+  const site=group(scene)
+  teachingDetails(site,grain,evening)
+  roofPlant(site,grain,evening)
+  neighbourhood(site,grain,evening)
+  entrances(site,grain,evening)
+  southGround(site,grain,evening)
+  groves(site)
+  const updateSite=siteVisibility(site,shadeLayer)
   vegetation(scene, tree, campus.userData.trees)
   const { chimes, glows, wraps, updateGifts, festive } = holiday(scene)
   const barricades = group(scene)
@@ -874,6 +896,7 @@ export async function field(scene,volumeLimit=256) {
     )
     garden(cam.position,viewVolume)
     const hidden=decks.setEye(cam.position,viewVolume)?decks.hiddenStatic:null
+    updateSite(cam.position,viewVolume,casterVolume,hidden)
     wells.update(cam.position,viewVolume,hidden)
     study(cam.position,furnitureVolume,hidden)
     const inTower =

@@ -98,7 +98,7 @@ export class Lobby {
           if (['shift','touch','point','save','back','toss','dash','heal','lift','reach','wave','warn','blizzard','bell','reflect','basket'].includes(k))
             r.events.push([k, k === 'basket' ? a : a?.id, k === 'wave' ? b : b?.id, c, d])
         }
-        r.sim = new Simulation({ ...r.options, emit })
+        r.sim = new Simulation({ ...r.options, emit, cinematics:true })
         for (const u of r.seats) if (u) r.sim.control(u.id, true)
         for (const u of r.seats) if (u) this.resume(u)
         continue

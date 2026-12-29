@@ -1,3 +1,4 @@
+import { advanceReveal, duration, gathering, inReveal, insideFir, safeRadius } from './festival.js'
 import {throwSpacing} from '../map/teaching/roofThresholds.js'
 import {entryPoint} from '../map/grounds/starts.js'
 import { inPool, waterY } from '../map/sports/levels.js'
@@ -31,6 +32,7 @@ function roll(seed) {
 
 export class Game {
   constructor({
+    cinematics = false,
     online = false,
     club = 0,
     rule = 0,
@@ -42,6 +44,8 @@ export class Game {
     seed = Date.now() >>> 0,
     emit = () => {},
   } = {}) {
+    this.cinematics = cinematics
+    this.firTime = -1
     this.online = online
     this.rand = roll(seed)
     this.zone = zone
@@ -290,6 +294,11 @@ export class Game {
       dx: 0,
       dz: 0,
     })
+    if(a.fir && insideFir(a.x,a.y,a.z,.35)){
+      a.x=5.5+safeRadius*Math.cos(a.id*2.4)
+      a.z=safeRadius*Math.sin(a.id*2.4)
+    }
+    if(a.fir && Math.abs(a.y-.044)<.06)a.y=ground(a)
     if (!first) this.emit('back', a)
   }
   recover() {
@@ -709,6 +718,7 @@ export class Game {
   }
   tick(cmd = this.online ? new Map() : {}, dt = step) {
     if (this.done) return
+    if (inReveal(this)) return advanceReveal(this,dt)
     this.t += dt
     if (this.rule && this.t >= this.changeAt - 1e-7 && this.changeAt < this.time) {
       this.zone = route[(route.indexOf(this.zone) + 1) % route.length]
@@ -827,7 +837,7 @@ export class Game {
         b.x = x + t * b.vx
         b.y = y + t * b.vy
         b.z = z + t * b.vz
-        if (blocked(b.x, b.y, b.z, part === parts ? 0.062 : 0.05)) {
+        if (blocked(b.x, b.y, b.z, part === parts ? 0.062 : 0.05, this.firTime >= duration)) {
           hit = true
           break
         }
@@ -910,6 +920,7 @@ export class Game {
         }
       }
     }
+    if (this.cinematics && this.firTime < 0 && this.t < this.time - 1e-6 && gathering(this)) this.firTime = 0
     if (this.t >= this.time - 1e-6) {
       this.t = this.time
       this.finish()

@@ -1,3 +1,4 @@
+import {faults} from './festivalFaults.js'
 import {arcadeFloor} from '../map/grounds/arcade.js'
 import {rainGrade} from '../map/sports/rainFloor.js'
 import {onReadingStair} from '../map/teaching/readingStair.js'
@@ -343,6 +344,34 @@ export function radar(ctx, g, yaw, w, h, large) {
   }
   const px = (o) => (o.x + 50) * s,
     pz = (o) => (o.z + 250) * s
+  if(g.me.fir){
+    ctx.save()
+    ctx.translate(px({x:5.5}),pz({z:0}))
+    ctx.lineJoin='round'
+    ctx.lineCap='round'
+    for(const [width,color] of [[1.94,'#d2a47c98'],[.94,'#291e1bec']]){
+      ctx.strokeStyle=color
+      ctx.lineWidth=Math.max(.73,width*s)
+      ctx.beginPath()
+      for(const path of faults){
+        ctx.moveTo(path[0][0]*s,path[0][1]*s)
+        for(let i=2;i<path.length;i+=3)ctx.lineTo(path[i][0]*s,path[i][1]*s)
+      }
+      ctx.stroke()
+    }
+    ctx.beginPath()
+    for(let i=0;i<10;i++){
+      const r=i%2 ? 3 : 7, a=i*Math.PI/5
+      ctx.lineTo(r*Math.sin(a),-r*Math.cos(a))
+    }
+    ctx.closePath()
+    ctx.lineWidth=2
+    ctx.strokeStyle='#674117'
+    ctx.stroke()
+    ctx.fillStyle='#ffdf72'
+    ctx.fill()
+    ctx.restore()
+  }
   for (const p of g.bells)
     if (!p.wait && (large || Math.abs(p.y-b.y)<2.4)) {
       ctx.save()

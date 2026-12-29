@@ -241,7 +241,8 @@ export async function mitten() {
   rim.position.set(-1, 1, -0.76)
   layer.add(sun, hemi, rim)
   const S = (a, b, x) => T.MathUtils.smoothstep(x, a, b)
-  return (r, a, t, aspect, yaw, pitch) => {
+  let lastThrow = -2
+  return (r, a, t, aspect, yaw, pitch, quiet) => {
     localCam.aspect = aspect
     localCam.updateProjectionMatrix()
     const u = 1 - clamp(a.arm / (a.cycle || 0.35), 0, 1)
@@ -252,10 +253,14 @@ export async function mitten() {
     const bob = Math.sin(t * 2.53) * 0.004 + Math.sin(a.walk) * 0.006 * walk
     const x = Math.min(0.36, 0.171 * aspect),
       guard = a.grab ? Math.sin((a.grab / 0.42) * Math.PI) : 0
+    // Lower the resting hand during the empty-classroom walk.
+    if (a.arm || a.grab) lastThrow = t
+    const rest = quiet ? S(.36,1.02,t-lastThrow) : 0
+    if (rest===1) return
     pov.scale.setScalar(Math.min(1, 0.57 + aspect * 0.36))
     pov.position.set(
       x * (1 - 0.55 * reach - 0.39 * guard) + 0.009 * stride,
-      -0.161 + bob + 0.089 * reach - 0.245 * dip + 0.096 * guard - (a.flying ? 0.043 : 0),
+      -0.161 - .341 * rest + bob + 0.089 * reach - 0.245 * dip + 0.096 * guard - (a.flying ? 0.043 : 0),
       -0.521 - 0.192 * reach + 0.044 * dip,
     )
     cuff.rotation.x = 0.32 + 0.31 * reach
@@ -269,7 +274,13 @@ export async function mitten() {
     ball.visible = u > 0.54 && !a.grab
     ball.rotation.y = a.toss * 0.78
     ice.emissive.setHex(a.charged ? 0x1c5875 : 0)
-    sun.color.set(evening.value ? '#ffceaa' : '#ffefd6')
+    sun.intensity = evening.value ? .86 : 1.76
+    sun.color.set(evening.value ? '#d5866d' : '#ffddae')
+    hemi.color.set(evening.value ? '#818aab' : '#ccd8eb')
+    hemi.groundColor.set(evening.value ? '#545f78' : '#a2b2c8')
+    rim.color.set(evening.value ? '#c48577' : '#f3ce9b')
+    rim.intensity = evening.value ? .56 : 1.14
+    hemi.intensity = evening.value ? .92 : 1.91
     sun.position.set(Math.sin(yaw + 0.53), 1 + pitch * 0.19, Math.cos(yaw + 0.53))
     r.autoClear = false
     r.clearDepth()

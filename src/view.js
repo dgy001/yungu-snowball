@@ -1,3 +1,5 @@
+import {rootEntry} from './festival.js'
+import { festivalScene } from './festivalScene.js'
 import {makeCabin} from '../map/residence/cabin.js'
 import { waterRing } from './materials.js'
 import { hoops } from '../map/sports/hoops.js'
@@ -6,7 +8,6 @@ import { spray, splashes } from './spray.js'
 import { winterPlay } from '../map/teaching/winterPlay.js'
 import frozenTree from './frost.webp'
 import { winterObjects } from '../map/teaching/winterObjects.js'
-import { roomLight } from '../map/teaching/winterLight.js'
 import { lens } from './lens.js'
 import { radar } from './map.js'
 import { mitten } from './mitten.js'
@@ -23,19 +24,24 @@ export async function view(sound) {
   })
   r.shadowMap.enabled = true
   r.shadowMap.autoUpdate = false
-  let shadowAt = -1
+  let shadowAt = -1, shadowDusk
   const shadowPos = vec()
   r.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(54, 1, 0.046, 690)
+    cam = new T.PerspectiveCamera(54, 1, 0.082, 690)
   const overlay = document.querySelector('#words'),
     ctx = overlay.getContext('2d')
   const gl=r.getContext()
-  const { update: snow, surfaces, shelterMap, sunDir, sunLight } = await field(scene,gl.getParameter(gl.MAX_3D_TEXTURE_SIZE))
-  const winter=roomLight(r,scene)
-  const objects=winterObjects(scene,winter.stage,frozenTree)
+  const { update: snow, surfaces, shelterMap, prepareWindow, sunDir, sunLight, garlands, turf } = await field(scene,gl.getParameter(gl.MAX_3D_TEXTURE_SIZE))
+  // Generate and cache the two roughness probes before the main draw.
+  // Generating a PMREM inside an active material draw consumes that draw's
+  // texture units on the first change of sky.
+  const pmrem = new T.PMREMGenerator(r)
+  const environments = new Map()
+  const objects=winterObjects(scene,null,frozenTree)
   const visit=winterPlay(objects.root,sound)
-  const expose=lens(r,winter,objects.lights,{shelterMap,sunDir,sunLight})
+  const expose=lens(r,scene,{shelterMap,sunDir,sunLight,garlands,prepareWindow,bulbs:objects.lights})
+  const festival=festivalScene(scene,turf,sound)
   const marks = splashes(scene, surfaces)
   const response = feedback(scene, sound)
   let candidate = null
@@ -93,7 +99,7 @@ export async function view(sound) {
     samples = elapsed = 0
     const was = adapt
     if (avg > 0.0206) {
-      adapt = Math.max(winter.uniforms.wsStrength.value>.5 && !matchMedia("(pointer: coarse)").matches ? .88 : .72, adapt - 0.14)
+      adapt = Math.max(.72, adapt - 0.14)
       recover = 0
     } else if (avg < 0.0174 && adapt < 1 && ++recover >= 22) {
       adapt = Math.min(1, adapt + 0.0525)
@@ -165,12 +171,18 @@ export async function view(sound) {
     }
     return target
   }
+  let previousTree=false
   function frame(g, home, dt, pointer, snap = false) {
     if (w !== innerWidth || h !== innerHeight) resize()
     t += dt
     const a = g.me,
       sm = w / h < 0.98,
       aspect = w / h
+    if(!home && a.fir && !previousTree && !g.online && !snap &&
+       a.z===rootEntry.z && a.x===rootEntry.x){
+      yaw=-Math.PI/2;pitch=.29;altitude=a.y
+    }
+    previousTree=!home && !!a.fir
     let hero = null
     if (home) {
       const heading = (sm ? -0.28 : -0.34) + 0.017 * Math.sin(t * 0.37)
@@ -229,7 +241,7 @@ export async function view(sound) {
           const x = cx - dx * k,
             z = cz - dz * k
           if (
-            blocked(x, altitude + 1.04 + 2.04 * Math.min(k / 5, 1) - k * Math.tan(pitch), z, 0.24)
+            blocked(x, altitude + 1.04 + 2.04 * Math.min(k / 5, 1) - k * Math.tan(pitch), z, 0.24, a.fir)
           ) {
             dist = k - 0.22
             break
@@ -243,7 +255,7 @@ export async function view(sound) {
         )
       }
       closeUp += ((focusLens ? 14 : 0) - closeUp) * (1 - Math.exp(-dt * 27))
-      cam.fov = (high ? (g.quiet?68:78) : 62 + clamp((6.4 - lookDist) * 5.1, 0, 21)) + (sm ? 14 : 0) - closeUp
+      cam.fov = (high ? (g.quiet?74:78) : 62 + clamp((6.4 - lookDist) * 5.1, 0, 21)) + (sm ? 14 : 0) - closeUp
       momentum +=
         ((a.boost ? 5 : a.flying ? 3.5 : Math.hypot(a.vx, a.vz) > 9 ? 3 : 0) - momentum) *
         (1 - Math.exp(-dt * 14))
@@ -261,24 +273,30 @@ export async function view(sound) {
     }
     if(home&&g.winterPreview){
       const sway=Math.sin(.19*t)
-      cam.position.set(127.36+sway*.085,6.66,-86.95+sway*.23)
+      cam.position.set(127.41+sway*.048,7.153,-87.29+sway*.101)
       cam.fov=sm?71:62
-      cam.lookAt(131.26,7.04,-90.56+sway*.19)
+      cam.lookAt(131.7,7.019,-89.99+sway*.07)
     }
+    if(!home&&festival.macro(r,cam,g)){
+      ctx.clearRect(0,0,w,h)
+      focus=candidate=null
+      return
+    }
+    const shot=festival.update(g,home,cam,dt,t)
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    const first = !home && (high || lookDist < 1.4)
+    const first = !home && !shot && (high || lookDist < 1.4)
     for (const b of g.p) {
       const p = home
         ? b.id
           ? { ...b, out: 0, guard: 0, cool: 0, vx: 0, vz: 0, walk: 0, spark: 0 }
           : hero
         : b
-      actors[b.id].visible = home ? b.id === 0 : !!b.id || !first
-      if (actors[b.id].visible) men[b.id](p, t, snap ? 0 : dt, home && !b.id)
+      actors[b.id].visible = home ? b.id === 0 : shot ? !b.absent && !b.out : !!b.id || !first
+      if (actors[b.id].visible) men[b.id](shot ? festival.watcher(p,g.firTime) : p, t, snap ? 0 : dt, home && !b.id)
     }
-    tracks.visible = !home
-    if (!home) {
+    tracks.visible = !home && !shot
+    if (!home && !shot) {
       for (const b of g.p) {
         if (b.out || b.y > ground(b) + 0.04) continue
         const last = feet[b.id]
@@ -311,13 +329,23 @@ export async function view(sound) {
     }
     visit.frame(cam,dt,t,!home&&g.canMarkSeat&&!a.out&&high&&!campusMap&&!g.cleanView)
     marks.tick(dt)
-    dust.frame(dt, home ? [] : g.balls, balls, r.domElement.height, cam, first)
+    dust.frame(dt, home || shot ? [] : g.balls, balls, r.domElement.height, cam, first)
     objects.update(cam,t,r.domElement.height,g.dusk)
     snow(t, g, cam, r.domElement.height, home)
+    if (!environments.has(scene.background)) {
+      environments.set(scene.background,pmrem.fromEquirectangular(scene.background))
+    }
+    scene.environment = environments.get(scene.background).texture
     ctx.clearRect(0, 0, w, h)
     focus = null
     candidate = null
     aim.visible = false
+    if(shot){
+      r.shadowMap.needsUpdate = true
+      expose(cam,false,t,g.dusk,festival)
+      festival.overlay(ctx,w,h,g)
+      return
+    }
     if (!home) {
       const center = pointer || { x: w * 0.5, y: h * 0.5 }
       let best = Infinity,
@@ -502,16 +530,18 @@ export async function view(sound) {
     if (!home && ((!g.cleanView&&!g.quiet) || campusMap || (g.quiet&&g.pin&&!g.cleanView))) radar(ctx, g, yaw, w, h, campusMap)
     if (
       snap ||
+      shadowDusk !== g.dusk ||
       t - shadowAt >= (home ? 0.19 : 1 / 29) ||
-      shadowPos.distanceToSquared(cam.position) > 6
+      shadowPos.distanceToSquared(cam.position) > .32**2
     ) {
       r.shadowMap.needsUpdate = true
+      shadowDusk = g.dusk
       shadowAt = t
       shadowPos.copy(cam.position)
     }
-    winter.update(cam,t,g.dusk)
-    expose(scene, cam, home&&!g.winterPreview)
-    if (first && !a.out && !campusMap && !g.cleanView) drawHand(r, a, t, aspect, yaw, pitch)
+    expose(cam, home&&!g.winterPreview,t,g.dusk,festival)
+    festival.comeback(ctx,w,h)
+    if (first && !a.out && !campusMap && !g.cleanView) drawHand(r, a, t, aspect, yaw, pitch, g.quiet)
   }
   let renderCar
   return {

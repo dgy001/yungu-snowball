@@ -1,3 +1,5 @@
+import { inReveal, overlook } from './festival.js'
+import { garlandLight } from './garlandLight.js'
 import {loadSkyField} from '../map/grounds/glazing.js'
 import envelopeData from '../map/grounds/envelopes.bin'
 import {readProfiles,envelopes} from '../map/grounds/envelopes.js'
@@ -481,7 +483,7 @@ function holiday(scene) {
   return {
     chimes,
     glows: glowField(scene),
-    updateGifts:g.userData.update,
+    updateGifts:g.userData.update, festive:g,
     wraps: nearGifts.filter((m) => palette.includes(m.material)),
   }
 }
@@ -607,6 +609,9 @@ export async function field(scene,volumeLimit=256) {
     snowSlope: normal,
     ambientMap: occlusion,
   })
+  // These ground sheets cut holes over the sunken halls in their colour
+  // shader. The window depth override would otherwise seal those openings.
+  mat.userData.groundSheet = extSnow.userData.groundSheet = true
   const hemi = new T.HemisphereLight()
   scene.add(hemi)
   let mode = -1
@@ -620,7 +625,6 @@ export async function field(scene,volumeLimit=256) {
     scene.environment = scene.background
     scene.environmentIntensity = mode ? .28 : .205
     scene.fog.color.set(mode ? '#c1b7bb' : '#d4e1e5')
-    scene.fog.density = mode ? 0.0025 : 0.00183
     sun.set(1,mode?.46:.86,mode?.39:-.52).normalize()
     sunLight.position.copy(sun).multiplyScalar(92).add(target)
     sunLight.shadow.needsUpdate=true
@@ -633,12 +637,18 @@ export async function field(scene,volumeLimit=256) {
     lamp.intensity = mode ? 0.14 : 0.22
     mat.needsUpdate = true
   }
-  const stripes = design.clone()
-  stripes.onBeforeCompile = design.onBeforeCompile
-  stripes.customProgramCacheKey = design.customProgramCacheKey
-  stripes.polygonOffset = true
-  stripes.polygonOffsetFactor = -1
-  stripes.polygonOffsetUnits = -2
+  // Lines share the field's shader but get a small depth bias. Applying
+  // the same offset to the track under the paint would cancel the bias.
+  function painted(surface) {
+    const m = surface.clone()
+    m.onBeforeCompile = surface.onBeforeCompile
+    m.customProgramCacheKey = surface.customProgramCacheKey
+    m.polygonOffset = true
+    m.polygonOffsetFactor = -1
+    m.polygonOffsetUnits = -2
+    return m
+  }
+  const stripes = painted(design), markings = painted(mat)
   const chunks = []
   campus.traverse((o) => {
     if (!o.isMesh) return
@@ -653,7 +663,7 @@ export async function field(scene,volumeLimit=256) {
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
       chunks.push(o)
     } else if(o.name.startsWith('StadiumPaint')){
-      o.material=mat
+      o.material=/^StadiumPaint[578]$/.test(o.name) ? markings : mat
     } else if (['Turf', 'Apron', 'Track', 'Lanes', 'Lawn', 'PitchLines'].includes(o.name)) {
       o.geometry.computeVertexNormals()
       const kind = { Apron: 1, Turf: 2, Lawn: 3, Track: 4, Lanes: 5, PitchLines: 5 }[o.name]
@@ -664,14 +674,14 @@ export async function field(scene,volumeLimit=256) {
           1,
         ),
       )
-      o.material = mat
+      o.material = kind === 5 ? markings : mat
       o.receiveShadow = true
     } else if (o.name === 'Field_Stand' || o.name === 'Goals') o.castShadow = true
   })
   const ext = floodplain(scene,extSnow)
   groves(scene)
   vegetation(scene, tree, campus.userData.trees)
-  const { chimes, glows, wraps, updateGifts } = holiday(scene)
+  const { chimes, glows, wraps, updateGifts, festive } = holiday(scene)
   const barricades = group(scene)
   // Packed snow, slightly uneven seams, a rolled cap and banks of loose snow at the base.
   const packedSnow = matte('#e3ecf9', {
@@ -785,9 +795,31 @@ export async function field(scene,volumeLimit=256) {
   )
   for (let i = 0; i < holidayTrees.length; i++) holidayTrees[i].userData.site = firs[i]
   const target = sunLight.target.position
+  const shadowX=vec(), shadowY=vec()
+  const texel=36/sunLight.shadow.mapSize.x
+  // Cull architecture in the light's frustum. This camera must remain
+  // independent of the last rendered matrix when a shadow update is skipped.
+  const casterCamera = sunLight.shadow.camera.clone()
+  const casterVolume = new T.Frustum()
+  function followSun(p) {
+    // Stabilise the projection on a fixed light-space texel grid. A small
+    // step through a doorway cannot shift the shadow map by five metres.
+    shadowX.set(sun.z,0,-sun.x).normalize()
+    shadowY.crossVectors(sun,shadowX)
+    target.copy(sun).multiplyScalar(Math.round(sun.dot(p)/texel)*texel)
+    target.addScaledVector(shadowX,Math.round(p.dot(shadowX)/texel)*texel)
+    target.addScaledVector(shadowY,Math.round(p.dot(shadowY)/texel)*texel)
+    sunLight.position.copy(sun).multiplyScalar(92).add(target)
+    casterCamera.position.copy(sunLight.position)
+    casterCamera.lookAt(target)
+    casterCamera.updateMatrixWorld()
+    casterVolume.setFromProjectionMatrix(
+      projection.multiplyMatrices(casterCamera.projectionMatrix, casterCamera.matrixWorldInverse),
+    )
+  }
   const surfaces = [...ext, ...wraps]
   campus.traverse((o) => {
-    if (o.isMesh && o.name !== 'CampusDining' && [mat, design, glass].includes(o.material)) {
+    if (o.isMesh && o.name !== 'CampusDining' && [mat, markings, design, glass].includes(o.material)) {
       o.geometry.computeBoundingBox()
       surfaces.push(o)
     }
@@ -805,20 +837,24 @@ export async function field(scene,volumeLimit=256) {
   const decks=deckVisibility(ops),wells=wellView()
   const viewVolume = new T.Frustum()
   const projection = new T.Matrix4()
+  // Keep nearby instanced chairs and desks casting even with the player
+  // looking away. The room's normal floor and distance rules still apply.
+  const furnitureVolume = {
+    intersectsSphere(s) {
+      return viewVolume.intersectsSphere(s) ||
+        (s.center.distanceToSquared(target) < (12 + s.radius)**2 && casterVolume.intersectsSphere(s))
+    },
+  }
+  const pitchTarget=vec(5.5,5,0)
   function update(t, g, cam, size, home = false) {
     waterClock.value = t
     items(cam.position)
     barricades.userData.update(cam.position)
     updateGifts(cam.position)
+    festive.visible=barricades.visible=!inReveal(g)
     lighting(g.dusk ?? true)
-    if (target.distanceTo(cam.position) > 6 || !t) {
-      target.set(
-        Math.round(cam.position.x / 5) * 5,
-        Math.round(cam.position.y / 5) * 5,
-        Math.round(cam.position.z / 5) * 5,
-      )
-      sunLight.position.copy(sun).multiplyScalar(92).add(target)
-    }
+    scene.fog.density = inReveal(g) && g.firTime>=overlook ? .00036 : mode ? .0025 : .00183
+    followSun(inReveal(g) ? pitchTarget : cam.position)
     point.position.set(
       g.area.x,
       inPool(g.area.x, g.area.z) && g.area.y > -1 && g.area.y < 0 ? waterY + 0.08 : g.area.y + 0.09,
@@ -826,9 +862,9 @@ export async function field(scene,volumeLimit=256) {
     )
     for (const o of holidayTrees) {
       const [x, z] = o.userData.site
-      o.visible = (x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 < 145 ** 2
+      o.visible = !inReveal(g) && (x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 < 145 ** 2
     }
-    point.visible = !home && !!g.rule
+    point.visible = !home && !!g.rule && !inReveal(g)
     flag.rotation.y = t * 2
     flag.position.y = 3 + 0.23 * sin(t * 2.2)
     for (const obj of [disk, flag, edge])
@@ -839,7 +875,7 @@ export async function field(scene,volumeLimit=256) {
     garden(cam.position,viewVolume)
     const hidden=decks.setEye(cam.position,viewVolume)?decks.hiddenStatic:null
     wells.update(cam.position,viewVolume,hidden)
-    study(cam.position,viewVolume,hidden)
+    study(cam.position,furnitureVolume,hidden)
     const inTower =
       cam.position.y > 5 &&
       cam.position.y < 24.6 &&
@@ -859,28 +895,26 @@ export async function field(scene,volumeLimit=256) {
           (!bay.underground || wells.visible(bay.box)) &&
           (bay.limit > 60 || bay.details || h < (bay.limit < 30 ? 2.35 : 8.5)) &&
           !(inTower && bay.repeated && bay.limit <= 56 && h > 2.4)
-        m.castShadow =
-          nearby &&
-          m.material !== glass &&
-          !bay.trim && !bay.linen && !bay.smallParts &&
-          !bay.underground &&
-          d < (bay.limit < 30 ? 8 : 34)
         const box=m.userData.eyeBounds
-        const far = !nearby && d < 164 && bay.hasEnvelope
+        m.castShadow =
+          m.material !== glass &&
+          !bay.trim && !bay.linen && !bay.smallParts && !bay.underground &&
+          casterVolume.intersectsBox(box)
+        const far = !nearby && (d < 164 || inReveal(g)) && bay.hasEnvelope
         const inView = (nearby || far) && viewVolume.intersectsBox(box) && !(hidden && hidden(box))
         if (bay.hasEnvelope) bay.showEnvelope = far && inView
         const seen = nearby && inView
         m.visible=seen||m.castShadow
         m.layers.set(seen?0:shadeLayer)
-        if (m.visible && m.material !== glass) m.renderOrder = Math.min(0, Math.floor(d / 7) - 7)
+        if (seen && m.material !== glass) m.renderOrder = m.material === stripes ? 1 : -1
         continue
       }
       const b = m.geometry.boundingSphere
       const dist = b.center.distanceTo(cam.position) - b.radius
       const local = m.name.includes('Wing')
-      m.visible = dist < (local ? 75 : m.name === 'CampusDining' ? 82 : 425)
-      m.castShadow = m.material !== glass && dist < (local ? 29 : 62) && m.name !== 'CampusDining'
+      m.visible = (inReveal(g) && !local) || dist < (local ? 75 : m.name === 'CampusDining' ? 82 : 425)
       const box=m.userData.eyeBounds
+      m.castShadow = m.material !== glass && m.name !== 'CampusDining' && casterVolume.intersectsBox(box)
       const seen=m.visible&&viewVolume.intersectsBox(box)&&!(hidden&&hidden(box))
       m.visible=seen||m.castShadow
       m.layers.set(seen?0:shadeLayer)
@@ -897,5 +931,5 @@ export async function field(scene,volumeLimit=256) {
       m.position.y = b.y + 0.83 + 0.115 * sin(t * 3 + i)
     })
   }
-  return { update, surfaces, shelterMap, sunDir: sun, sunLight }
+  return { update, surfaces, turf:mat, shelterMap, prepareWindow: study, sunDir: sun, sunLight, garlands: garlandLight(glowPoints,glowSizes) }
 }

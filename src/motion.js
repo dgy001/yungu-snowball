@@ -1,3 +1,6 @@
+import {subsidence} from './festivalFaults.js'
+import {woodFloor, woodHit, shelterHit} from './festivalPaths.js'
+import { insideFir, throughFir, trunkRadius } from './festival.js'
 import {wellRail,atWellRail} from '../map/teaching/northWell.js'
 import {touchesRoofRail,hitsRoofRail} from '../map/teaching/roofThresholds.js'
 import {arcadeFloor} from '../map/grounds/arcade.js'
@@ -34,14 +37,19 @@ export function surface(x, z, below = Infinity) {
     if (col[i] <= below + 0.04) return Math.max(lower, col[i] + 0.018)
   return lower
 }
+// Replace only the old thin sports surface, never decks or furniture.
+function pitchFloor(x,z,y) {
+  return y<=.055 && y>=.043 ? y+subsidence(x,z) : y
+}
 export function ground(p) {
   let floor = surface(p.x, p.z, p.y + 0.055)
+  if(p.fir)floor=pitchFloor(p.x,p.z,floor)
   for (const o of nearby(p.x,p.z)) {
     if (o.base + o.h > p.y + 0.08 || Math.abs(p.x - o.x) > o.r + 0.29) continue
     if ((p.x - o.x) ** 2 + (p.z - o.z) ** 2 < (o.r + 0.29) ** 2)
       floor = Math.max(floor, o.base + o.h + 0.015)
   }
-  return floor
+  return p.fir ? Math.max(floor,woodFloor(p.x,p.z,p.y+.105)) : floor
 }
 export function intersects(x, z, y0, y1) {
   const local = diningContact(x, z, y0, y1)
@@ -55,10 +63,14 @@ export function intersects(x, z, y0, y1) {
 }
 for (const z of zones) z.y = surface(z.x, z.z, z.level === undefined ? Infinity : z.level + 0.32)
 for (const o of obstacles) o.base = surface(o.x, o.z)
-export function blocked(x, y, z, margin = 0) {
+export function blocked(x, y, z, margin = 0, fir = false) {
+  if (fir && (insideFir(x,y,z,margin)||woodHit(x,y,z,margin))) return true
   if (z< -160 && margin>0 && wellRail(x,y,z,margin))return true
   if (y>23 && margin>0 && hitsRoofRail(x,y,z,margin))return true
-  if (y < base(x, z, y) + 0.055 || intersects(x, z, y - 0.075 - margin, y + 0.07 + margin))
+  const offset=fir && y>-.44 && y<2.4 ? subsidence(x,z) : 0
+  const floor=offset ? .044+offset : base(x,z,y)
+  if (y < floor+.055 ||
+      intersects(x, z, offset<0?Math.max(0,y-.075-margin):y-.075-margin, y+.07+margin))
     return true
   for (const ob of (margin>.5 ? obstacles : nearby(x,z)))
     if (
@@ -70,6 +82,7 @@ export function blocked(x, y, z, margin = 0) {
   return false
 }
 export function clear(a, b) {
+  if ((a.fir || b.fir) && throughFir(a,b)) return false
   const dx = b.x - a.x,
     dz = b.z - a.z,
     dy = b.y - a.y,
@@ -78,6 +91,10 @@ export function clear(a, b) {
   for (let j = 1; j < count; j++) {
     const f = j / count,
       y = a.y + dy * f + 0.62
+    if(a.fir||b.fir){
+      const x=a.x+dx*f,z=a.z+dz*f
+      if(woodHit(x,y,z) || (y<2 && y<.09+subsidence(x,z) && base(x,z,y)===.044))return false
+    }
     if (intersects(a.x + dx * f, a.z + dz * f, y - 0.045, y + 0.045)) return false
   }
   for (const ob of obstacles) {
@@ -114,14 +131,27 @@ export function canStand(x, z, y, stepHeight = 0.5) {
   return true
 }
 export function moveAxis(a, x, z) {
+  // A spawn or correction from the last flat frame may start underneath
+  // a newly raised lip. Resolve the current footprint before testing a step.
+  if(a.fir && a.y>-.35 && a.y<1.94 && !a.flying) {
+    const here=subsidence(a.x,a.z)
+    if(here>0 && a.y<.044+here)a.y=.044+here
+  }
+  if (a.fir && (insideFir(x,a.y,z,.29)||shelterHit(x,a.y+.64,z,.24))) return
   const vault = !a.vy && !a.flying && a.z !== z && sillAt(x, z, a.y)
   const up = a.swimming ? 0.76 : a.vy < -1 ? 0.16 : vault ? 1.01 : 0.505
   if (!canStand(x, z, a.y, up)) return
-  const y = surface(x, z, a.y + up - 0.04)
+  let y = surface(x, z, a.y + up - 0.04)
+  if(a.fir) {
+    const branch=woodFloor(x,z,a.y+up)
+    if(woodHit(x,a.y+1.02,z,.03)&&branch<a.y-.5)return
+    y=Math.max(pitchFloor(x,z,y),branch)
+  }
   // Neighbouring treads can reach the shins. Test headroom above the new
   // step separately, keeping the body radius for walls and handrails.
   if (y > a.y + up + 0.025 || y < -7) return
-  if (y > a.y && (intersects(x, z, y + 0.06, y + 1.025) || !canStand(x, z, y, 0.39))) return
+  const shins=a.fir && y<0 && subsidence(x,z)<0 ? 0 : y+.06
+  if (y > a.y && (intersects(x, z, shins, y + 1.025) || !canStand(x, z, y, 0.39))) return
   a.x = x
   a.z = z
   if (y > a.y) {
@@ -151,7 +181,9 @@ export function physics(a, m, dt, emit) {
   if (a.lifting) {
     if (!prev) emit('lift', a)
     a.flying = true
-    a.vy = Math.min(a.vy + 64 * dt, 15.5, (39 - a.y) * 3)
+    const forest=a.fir && Math.hypot(a.x-5.5,a.z)<68
+    const limit=forest?101:39
+    a.vy = Math.max(-9,Math.min(a.vy + 64 * dt, forest?22:15.5, (limit - a.y) * 3))
   } else {
     a.vy = Math.max(
       a.flying ? -9 : -20,
@@ -159,18 +191,31 @@ export function physics(a, m, dt, emit) {
     )
   }
   const next = a.y + a.vy * dt
-  if (a.vy > 0 && intersects(a.x, a.z, a.y + 1.005, next + 1.05)) a.vy = 0
+  if (a.vy > 0 && (intersects(a.x, a.z, a.y + 1.005, next + 1.05) ||
+      (a.fir && woodHit(a.x,next+1.04,a.z)))) a.vy = 0
   else if (next <= floor) {
     a.y = floor
     a.vy = 0
     a.flying = false
   } else a.y = next
+  if(a.fir && insideFir(a.x,a.y,a.z,.29)){
+    const r=trunkRadius(a.y)+.291
+    const angle=Math.atan2(a.z,a.x-5.5)
+    a.x=5.5+Math.cos(angle)*r
+    a.z=Math.sin(angle)*r
+  }
   let x = m.x || 0,
     z = m.z || 0,
     L = Math.hypot(x, z)
   if (L > 1) {
     x /= L
     z /= L
+  }
+  if (a.fir && a.bot && L && throughFir(a,{x:a.x+x*3,z:a.z+z*3,y:a.y},.42)) {
+    const angle=Math.atan2(a.z,a.x-5.5)
+    const turn=Math.cos(angle)*z-Math.sin(angle)*x > 0 ? 1 : -1
+    x=-Math.sin(angle)*turn
+    z=Math.cos(angle)*turn
   }
   if (m.dash && !a.dash) {
     a.boost = a.bot ? 0.19 : 0.145
@@ -199,7 +244,7 @@ export function physics(a, m, dt, emit) {
   if (standing && !a.vy) {
     const landing = ground(a)
     const drop = a.y - landing
-    if (drop < 0.51 || (drop < 1.04 && sillAt(a.x, a.z, landing))) a.y = landing
+    if (drop < 0.51 || (a.fir && landing>2 && drop<.97) || (drop < 1.04 && sillAt(a.x, a.z, landing))) a.y = landing
   }
   a.swimming = submerged(a)
   if (!wet && a.swimming) emit('splash', a)

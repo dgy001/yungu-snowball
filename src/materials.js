@@ -47,6 +47,7 @@ import sunsetURL from './afterglow.jpg'
 
 export const fabric = {}
 export const evening = { value: 1 }
+export const fieldOpening = { value: 0 }
 export const waterClock = { value: 0 }
 const waves = { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -10, 0)) }
 let waveIndex = 0
@@ -169,7 +170,10 @@ varying vec4 finish;
 const header =
   fields +
   `
-uniform float dusk, waterClock;
+uniform float dusk, waterClock, fieldOpening;
+#ifdef TORN_PITCH
+uniform sampler2D pitchLines, faultSoil, strands;
+#endif
 uniform sampler2D meadowMap;
 uniform vec4 waves[4];
 uniform sampler2D daylightMap,bounceMap,artMap,courtMap;
@@ -177,6 +181,15 @@ uniform sampler2D sportsMap,shelterMap,cladding, reliefMap, schoolMap, iceMap, d
 ${sunProject}
 ${interiorUV}
 ${poolOptics}
+// Pixel coverage of a periodic joint. Keep a constant physical width
+// instead of allowing a subpixel line to grow into a dark ribbon.
+vec2 jointCoverage(vec2 cell,vec2 footprint,vec2 halfWidth) {
+ vec2 uv=abs(fract(cell+.5)-.5);
+ vec2 width=max(footprint,vec2(.0001));
+ vec2 ramp=max(.5*width,halfWidth);
+ vec2 line=(1.-smoothstep(max(vec2(.0),ramp-.5*width),ramp+.5*width,uv))*halfWidth/ramp;
+ return mix(line,2.*halfWidth,smoothstep(.19,.72,width));
+}
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*13658.5423);}
 vec3 fetchTile(sampler2D tex, vec2 dim, float id, vec2 q){
  vec2 tile=vec2(mod(id,dim.x),floor(id/dim.x));
@@ -190,6 +203,7 @@ function base(s, maps, isBuilding) {
   for (const [key, val] of Object.entries(maps)) s.uniforms[key] = { value: val }
   s.uniforms.dusk = evening
   s.uniforms.waterClock = waterClock
+  s.uniforms.fieldOpening = fieldOpening
   s.uniforms.waves = waves
   s.vertexShader =
     fields +
@@ -239,8 +253,8 @@ const iceShader = commonHeader + `
  float snowShade=-.152+crust*1.02+chips.b*.36+drift*.31+.088*depthGrain;
  snowShade*=mix(.865,1.,dusk);
  float grit=hash(floor(p*410.));
- snowShade+=.146*(grit-.5)*(1.-smoothstep(.65,3.7,distance(wp,cameraPosition)));
- sparkle+=smoothstep(.991,1.,grit)*.61*(1.-smoothstep(.9,3.8,distance(wp,cameraPosition)));
+ snowShade+=.146*(grit-.5)*(1.-smoothstep(.43,1.4,distance(wp,cameraPosition)));
+ sparkle+=smoothstep(.991,1.,grit)*.61*(1.-smoothstep(.49,1.55,distance(wp,cameraPosition)));
  snowShade*=.95+.09*smoothstep(.29,.66,texture2D(snowTex,p*.79).r);
  vec3 winter=vec3(.875,.944,.99)*snowShade;
  float coverNoise=wind.b*.48+fogIce*.23+crust*.15+chips.b*.08+depthGrain*.06;
@@ -331,8 +345,9 @@ const buildingShader = buildingWeatherInit + `
  base*=.925+.106*rep;
  if((kind==14.||deck||timber)&&ns.y>.8){
    vec2 grid=timber?planar*vec2(5.6,.78):planar*1.1;
+   vec2 footprint=fwidth(grid);
    if(timber)grid.y+=fract(floor(grid.x)*.38);
-   vec2 lines=1.-smoothstep(vec2(.0015),vec2(.004)+fwidth(grid),abs(fract(grid+.5)-.5));
+   vec2 lines=jointCoverage(grid,footprint,vec2(.0036));
    base*=1.-.115*max(lines.x,lines.y);
  }
  frost=smoothstep(.65,.98,ns.y)*smoothstep(.02,.95,finish.y);
@@ -442,8 +457,7 @@ const buildingShader = buildingWeatherInit + `
        if(deck&&ns.y>.71&&elev<.15){
          float terrazzo=texture2D(grainTex,wp.xz*3.22).r;
          base=vec3(.705,.655,.566)*(.79+.232*tone+.092*terrazzo);
-         vec2 cut=abs(fract(p*.833+.5)-.5);
-         vec2 strips=1.-smoothstep(vec2(.0006),vec2(.0023)+fwidth(p),cut);
+         vec2 strips=jointCoverage(p*.833,fwidth(p)*.833,vec2(.0022));
          base*=1.-.125*max(strips.x,strips.y);
          rug=.36;nDelta*=.087;
          // Soft, view-dependent footprints of ceiling strips in the satin floor.
@@ -631,8 +645,9 @@ const buildingShader = buildingWeatherInit + `
    if(matteWall && wa.y<.12)base*=.97-.16*edge;
    if(timber&&rel<.07&&ns.y>.8){
      vec2 board=vec2(arc/.155,radius/1.33);
+     vec2 footprint=fwidth(board);
      board.y+=floor(board.x)*.41;
-     vec2 seam=1.-smoothstep(vec2(0.),vec2(.012,.002)+fwidth(board),abs(fract(board+.5)-.5));
+     vec2 seam=jointCoverage(board,footprint,vec2(.007,.002));
      pigment*=(.92+.12*hash(floor(board))-.14*max(seam.x,seam.y));
    }
    if(timber){
@@ -733,8 +748,8 @@ const buildingShader = buildingWeatherInit + `
      // receiving floor. No remote scene or offset wall sample is used.
      vec3 satin=mix(vec3(.562,.503,.443),vec3(.546,.543,.535),wet);
      satin*=.924+.096*rep+.063*texture2D(grainTex,p*3.1).b;
-     vec2 c=abs(fract(p*mix(.833,2.5,wet)+.5)-.5);
-     vec2 cut=1.-smoothstep(vec2(.0005),vec2(.0025)+fwidth(p)*.79,c);
+     vec2 tile=p*mix(.833,2.5,wet);
+     vec2 cut=jointCoverage(tile,fwidth(tile),vec2(.002));
      satin*=1.-.141*max(cut.x,cut.y);
      base=mix(base,satin,glazed*.61);
      rug=mix(rug,.32,glazed);
@@ -941,6 +956,21 @@ const farBuildingShader = `
 `
 const fieldShader = `
  ${snowBoundary}
+ vec2 oval=vec2(abs(p.x-5.5),max(abs(p.y)-36.5,0.));
+ float kerb=length(oval/vec2(33.413,35.189));
+ #ifdef TORN_PITCH
+   if(kerb>1.)discard;
+   float ripped=finish.x;
+   vec2 shifted=(surfaceUV-.5)*vec2(68.,144.);
+   vec2 pitch=abs(shifted);
+   id=length(vec2(pitch.x,max(0.,pitch.y-36.5))/vec2(23.754,25.786))>1.?4.:
+      (pitch.x<23.425&&pitch.y<36.5?2.:1.);
+ #else
+   if(fieldOpening>1.5){
+     if(kerb<=1.)discard;
+   }else if(id==9.)id=2.;
+   else if(fieldOpening>.5 && all(lessThan(abs(p-vec2(5.5,0.)),vec2(22.358,32.698))))discard;
+ #endif
  float span=id==2.?2.72:id==3.?3.84:1.92;
  vec3 paint=fetchTile(sportsMap,vec2(2.),clamp(id-1.,0.,3.),p/span);
  vec3 groundColor=pow(paint,vec3(2.2));
@@ -985,6 +1015,30 @@ const fieldShader = `
    frost=mix(frost,.17+.71*patchSnow,beyond);
    groundAO=mix(groundAO,1.,beyond);
  }
+ #ifdef TORN_PITCH
+   vec3 paintMask=texture2D(pitchLines,surfaceUV).rgb;
+   float fresh=clamp(paintMask.r+paintMask.g,0.,1.);
+   float bristle=texture2D(strands,p*.269+wp.y*.128).r;
+   float wound=smoothstep(.10,.37,ripped+clamp(.87*bristle+.18*chips.r-.184,-.12,.24)*smoothstep(.02,.14,ripped));
+   vec2 face=p*vec2(.186,.281)+vec2(.152,-.25)*wp.y;
+   vec3 dirt=texture2D(faultSoil,face).rgb;
+   float grain=texture2D(faultSoil,face*4.26).g;
+   float ledge=wp.y+.09*sin(p.x*2.8+p.y*1.9)+.026*(chips.r-.5);
+   float vein=1.-smoothstep(.03,.12,abs(fract(ledge*3.47+bristle)-.5));
+   float aggregate=clamp(.43+grain*1.93+bristle*1.44-.27*vein-.13*smoothstep(.42,.68,chips.r),.15,1.64);
+   vec3 gravel=(.042+1.07*dirt)*vec3(.87,.766,.637)*aggregate;
+   gravel+=vec3(.083,.089,.099)*aggregate*(1.-smoothstep(.14,.93,ripped));
+   float gash=smoothstep(.43,.98,ripped-.21*bristle-.09*grain);
+   float occlusion=(1.-.76*gash)*(.59+.41*smoothstep(-.29,.63,wp.y));
+   float bounce=.107+.312*smoothstep(.05,.94,wp.y)*(.4+.73*max(0.,ns.x)+.21*grain);
+   totalEmissiveRadiance+=wound*gravel*occlusion*bounce;
+   groundColor=mix(groundColor,mix(vec3(.93,.96,.99),vec3(.96,.64,.21),paintMask.g),fresh);
+   groundColor=mix(groundColor,gravel*occlusion,wound);
+   nDelta+=wound*(vec2(bristle-.21,grain-.14)*1.34+(chips.rg-.5)*.58);
+   frost*=(1.-wound)*(.98-.63*fresh);
+   groundAO*=(1.-gash*.25)*(1.-.95*smoothstep(.045,.98,paintMask.b));
+   rug=mix(rug,.98,wound);
+ #endif
  diffuseColor.rgb=mix(groundColor,winter,frost)*groundAO;
  diffuseColor.rgb*=mix(vec3(.625,.72,.844),vec3(1.),sunshine)*(.76+.24*openSky);
 `
@@ -997,6 +1051,10 @@ const lightShader = `
    spill=exp(-d*.46)*(.4+.53*pow(.5+.5*cos(t*1.45),2.));
  }
  float outdoor=1.-smoothstep(.0,5.,wp.y);
+ if(fieldOpening>.5 && fieldOpening<1.5){
+    float radial=length(p-vec2(5.5,0.));
+    totalEmissiveRadiance+=vec3(.034,.012,.003)*exp(-.79*abs(radial-2.6));
+ }
  float glint=clamp(sparkle,0.,1.)*.49;
  totalEmissiveRadiance+=frost*(vec3(.48,.62,.84)*glint+.069*vec3(.35,.48,.78)*drift+
    vec3(.82,.35,.095)*spill*(.18+.82*dusk)*outdoor);
@@ -1012,6 +1070,13 @@ export function finishes(maps) {
     m.customProgramCacheKey = () => (far ? 'far-building-skin' : isBuilding ? 'building-skin' : 'snow-skin')
     m.onBeforeCompile = (s) => {
       base(s, maps, isBuilding)
+      // Keep the PCF pattern fixed in the light map, even as the camera
+      // turns. Fade to the campus shelter atlas before the last shadow texel.
+      const shadows = T.ShaderChunk.shadowmap_pars_fragment
+        .replace('interleavedGradientNoise( gl_FragCoord.xy ) * PI2', '0.47')
+        .replace('return mix( 1.0, shadow, shadowIntensity );', `
+          vec2 border = min(shadowCoord.xy, 1.0-shadowCoord.xy);
+          return mix(1.,shadow,shadowIntensity*smoothstep(.006,.19,min(border.x,border.y)));`)
       const lights=T.ShaderChunk.lights_fragment_begin.replace(
         'getDirectionalLightInfo( directionalLight, directLight );',
         `getDirectionalLightInfo( directionalLight, directLight );
@@ -1020,6 +1085,7 @@ export function finishes(maps) {
          #endif`,
       )
       s.fragmentShader = s.fragmentShader
+        .replace('#include <shadowmap_pars_fragment>', shadows)
         .replace('#include <lights_fragment_begin>',lights)
         .replace(
           '#include <color_fragment>',

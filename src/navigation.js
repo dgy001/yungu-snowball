@@ -1,3 +1,4 @@
+import { aroundFir, throughFir } from './festival.js'
 import {localStairs} from '../map/teaching/lowRoutes.js'
 import {lowSection} from '../map/teaching/lowSteps.js'
 import {onStairs} from '../map/teaching/stairAccess.js'
@@ -85,6 +86,7 @@ const upperPath = upstairs(canStand, surface, dormRoutes, trail)
 const exhibit=exhibitionRoute(canStand,surface,findTrail)
 const lowRoutes=localStairs(canStand,surface,trail)
 export function trail(a,pin){
+  if(a.fir)return aroundFir(a,trail({...a,fir:false},pin))
   if(!pin)return null
   if(lowSection(a)||lowSection(pin))return lowRoutes(a,pin)
   if(onExhibit(a)||onExhibit(pin))return exhibit(a,pin)
@@ -235,7 +237,7 @@ export function updateTrail(g) {
   }
   const pts = g.way.points
   if (!pts) return
-  while (pts.length > 1 && len(a, pts[0]) < 1.55 && straight(a, pts[1])) pts.shift()
+  while (pts.length > 1 && len(a, pts[0]) < 1.55 && (!a.fir || !throughFir(a,pts[1],.29)) && straight(a, pts[1])) pts.shift()
 }
 export function routeGround(g, a, dest) {
   if (!g.path || len(g.path, dest) > 4 || g.t > g.path.until) {

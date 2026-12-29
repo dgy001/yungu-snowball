@@ -1,3 +1,4 @@
+import { duration, inReveal } from './festival.js'
 import { Game, physics, step, zones } from './game.js'
 import { LocalThrows, launchFrame } from './throws.js'
 import { hoops } from '../map/sports/hoops.js'
@@ -22,6 +23,7 @@ export class Match {
     this.buffer = []
     this.offset = {x:0,y:0,z:0}
     const g = this.game = new Game(options)
+    g.online=true
     this.throws = new LocalThrows(g)
     const team = id % g.teamCount
     this.team = n => n < 0 ? n : (n + g.teamCount - team) % g.teamCount
@@ -67,6 +69,7 @@ export class Match {
     if (this.buffer.length > 8) this.buffer.shift()
     const previous = {x:g.me.x, y:g.me.y, z:g.me.z, out:g.me.out}
     g.t = s.time
+    g.firTime = s.firTime ?? -1
     g.zone = s.zone
     g.area = zones[s.zone]
     g.changeAt = s.changeAt
@@ -77,12 +80,12 @@ export class Match {
     for (const p of s.players) {
       const id = this.slot(p.id), a = g.p[id]
       const team = this.team(p.team)
-      Object.assign(a, p, { id, team, wire:p.id, c:g.teams[team].color })
+      Object.assign(a, p, { id, team, fir:g.firTime>=duration, wire:p.id, c:g.teams[team].color })
       if (id && !p.bot && Number.isFinite(p.look)) a.theta = Math.PI / 2 - p.look
     }
     const played = this.throws.sync(s, last)
     this.history = this.history.filter(m => m.seq > g.me.ack)
-    if (!s.done) for (const m of this.history) this.predict(m)
+    if (!s.done && !inReveal(g)) for (const m of this.history) this.predict(m)
     // Keep corrections out of the physics state. Only the rendered pose eases
     // towards the prediction; teleports and respawns take effect immediately.
     const d = Math.hypot(previous.x-g.me.x, previous.y-g.me.y, previous.z-g.me.z)
@@ -117,7 +120,7 @@ export class Match {
     // Advance on the render clock rather than restarting a tween per packet.
     const dt = Math.max(0, now-this.lastRender) / (step*1000)
     this.lastRender = now
-    this.throws.update(dt*step)
+    if(!inReveal(this.game))this.throws.update(dt*step)
     const gap = latest.frame - this.cursor
     const speed = gap > 6 ? 1.08 : gap < 2 ? 0.92 : 1
     this.cursor = Math.min(latest.frame, Math.max(latest.frame-9, this.cursor + dt*speed))

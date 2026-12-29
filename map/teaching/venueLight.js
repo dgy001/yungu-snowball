@@ -121,11 +121,13 @@ export const venueLight=`
      totalEmissiveRadiance=.12*base;
    }else if(wp.y>-.08){
      float cove=smoothstep(7.4,10.2,edge)*smoothstep(8.27,9.52,wp.y);
-     float u=abs(mod(wp.x-134.61+2.1,4.2)-2.1);
+     // Only the piers and end bays carry sconces, never the glazing.
+     float u=min(abs(mod(wp.x-134.61+4.2,8.4)-4.2),abs(wp.x-130.31));
+     if(wp.z< -17.33) u=min(u,abs(wp.x-155.73));
      float poolLamp=exp(-u*u*1.42-(wp.y-4.91)*(wp.y-4.91)*1.8)*smoothstep(9.3,9.9,edge);
      vec3 tint=vec3(.59,.545,.422)*(.69+.31*abs(ns.y));
      totalEmissiveRadiance+=base*(tint*(.82+.18*access)+vec3(.12,.21,.25)*(1.-dusk)*smoothstep(.3,6.,edge));
-     totalEmissiveRadiance+=vec3(.85,.548,.212)*(poolLamp*.67+cove*.72)*access;
+     totalEmissiveRadiance+=vec3(.85,.548,.212)*(poolLamp*.27+cove*.55)*access;
    }
  }
  ${courtLight}

@@ -2021,3 +2021,13 @@ article:has(.venues) h2 {
 #resLift section button:enabled:hover{background:#fff2d8;color:#142d3c}
 #resLift section .exitLift{font-size:14px;width:100%;height:38px;margin-top:12px}
 @media(max-height:490px){#resLift section{padding:9px 16px}#resLift section div{grid-template-columns:repeat(4,1fr)}#resLift strong{font-size:28px}}
+
+body.reveal > :is(header,main,#coordinates,#liftCall,#resLift,#hud,#touch,#notice) { visibility:hidden !important }
+
+.winter-title .fir-walk {
+  display:flex;align-items:center;gap:.7em;padding:.69em 1.2em;margin-top:.8em;
+  border-radius:3px;background:#1023359c;border:1px solid #ffe7bf85;color:#ffeac4;
+  font-weight:650;font-size:clamp(14px,1.16vw,20px);backdrop-filter:blur(8px)
+}
+.winter-title .fir-walk:hover {background:#283e50e0}
+@media(max-height:480px){.winter-title .fir-walk{margin-top:.44em;padding:.34em 1em}}

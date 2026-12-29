@@ -1,3 +1,4 @@
+import { advanceReveal, duration, inReveal, gathering, rootEntry } from './festival.js'
 import {elevator} from '../map/residence/lift.js'
 import { Party, lanPage, inviteCode } from './party.js'
 import { account, login, logout, standalone } from '../transport/launch.js'
@@ -11,7 +12,7 @@ import winterCover from './winterScene.webp'
 import {arrive,welcome} from './solstice.js'
 import {indoors} from '../map/teaching/winterPlay.js'
 const inspect = inspector()
-let winterHome=!lanPage&&!hosted && location.hash==='#winter'
+let winterHome=!lanPage&&!hosted && (location.hash==='#winter' || (location.protocol==='file:' && !location.hash))
 let lesson='quiet'
 inspect.reset()
 import { lookController } from './look.js'
@@ -126,7 +127,7 @@ const B = (k, l, c = '', title = '') =>
   '</button>'
 const icon = (k, n, l) => B(k, I(n), 'ic', l)
 const opt = {
-  zone: 16,
+  zone: 0,
   sensitivity: 100,
   dusk: 0,
   rule: 0,
@@ -214,7 +215,7 @@ function clean() {
 function set(modeName) {
   inspect.reset()
   mode = modeName
-  if(mode!=='play')sound.air(null)
+  if(mode!=='play'){sound.air(null);sound.cut()}
   document.body.className = mode + (touch ? ' touch' : '')+((mode==='play'||mode==='pause')&&g.quiet?' quiet':'')
   dialog = ''
   pop.innerHTML = ''
@@ -460,9 +461,9 @@ function home() {
   g = new Game({ club: opt.club, dusk: opt.dusk })
   v.reset()
   if(winterHome){
-    g.winterPreview=true;g.dusk=0
+    g.winterPreview=true
     document.body.classList.add('solstice')
-    main.innerHTML=welcome(I,B)
+    main.innerHTML=welcome(I,B,opt.firVisit)
     v.frame(g,true,0,null,true)
     return
   }
@@ -650,9 +651,11 @@ function panel(name) {
       '</div>'
   }
   if(name==='pause'&&g.quiet){
-    title='冬日教室'
-    content='<p class="explain">'+(touch?'左手移动，右手转向。轻点画面扔雪球，靠近课桌可以放下围巾。':'WASD 移动，左键或 F 投球。对准桌面按 G 放下红围巾，再按一次就收回。L 切换暮色，H 隐藏界面，N 拍明信片。')+'</p>'+controller+
-      B('resume','继续逛逛','cta')+'<div class="links">'+B('photo','拍明信片')+(touch?B('sky',g.dusk?'晴日':'暮色'):'')+B('restart','回到后排')+B('fight','课间雪仗')+B('home','返回首页')+'</div>'
+    title=g.canopyVisit?'巨树漫游':'冬日教室'
+    content='<p class="explain">'+(g.canopyVisit?
+      (touch?'沿灯走，到树干向右上坡。长按跳跃可以飞上高枝，松手滑翔。':'沿灯走，到树干向右上坡。长按空格可以升空，松开滑翔。L 切换天色，N 拍明信片。') :
+      touch?'左手移动，右手转向。轻点画面扔雪球，靠近课桌可以放下围巾。':'WASD 移动，左键或 F 投球。对准桌面按 G 放下红围巾，再按一次就收回。L 切换暮色，H 隐藏界面，N 拍明信片。')+'</p>'+controller+
+      B('resume','继续逛逛','cta')+'<div class="links">'+B('photo','拍明信片')+(touch?B('sky',g.dusk?'晴日':'暮色'):'')+B('restart',g.canopyVisit?'回到树下':'回到后排')+B('fight','课间雪仗')+B('home','返回首页')+'</div>'
   }
   pop.innerHTML =
     '<div class="dialog"><article role="dialog" aria-modal="true" aria-label="' +
@@ -822,18 +825,30 @@ function requestLock() {
   } catch {}
 }
 let liftUI
+function toggleSky() {
+  g.dusk = 1 - g.dusk
+  opt.dusk = g.dusk
+  save()
+}
 function start() {
   liftUI?.remove()
   set('play')
   v.reset()
   const special=winterHome&&!match&&!parseSpot(location.hash)
-  const visit=lesson==='quiet'
-  g = match?.game ?? new Game({ ...opt, emit,...(special?{time:visit?0:90,dusk:0,rule:0}:{}) })
+  const forest=special&&lesson==='tree'&&opt.firVisit
+  const visit=lesson==='quiet'||forest
+  g = match?.game ?? new Game({ ...opt, emit, cinematics:true,...(special?{time:visit?0:90,rule:0}:{}) })
   document.body.classList.toggle('quiet',special&&visit)
   g.emit = emit
   liftUI=match?null:elevator({g,view:v,touch,clean,sound})
   g.canMarkSeat=!match
   let place = special?arrive(g,visit):!match && parseSpot(location.hash)
+  if(forest){
+    g.firTime=duration
+    g.canopyVisit=true
+    Object.assign(g.me,rootEntry,{fir:true})
+    place={...rootEntry,start:[rootEntry.x,rootEntry.z,-Math.PI/2,.37],name:'巨树漫游'}
+  }
   if (place&&!special) {
     const here = arrival(place)
     if(here){
@@ -845,7 +860,7 @@ function start() {
   }
   v.back(g.me, place || g.area)
   requestLock()
-  if(!g.quiet)sound.play('start')
+  if(!g.quiet && !gathering(g))sound.play('start')
   acc = 0
   then = performance.now()
   messageUntil = noticeUntil = slow = 0
@@ -863,7 +878,8 @@ function start() {
  <div class="actions">${B('dash', I('Wind', 25) + '<span>冲刺</span><kbd>Shift</kbd>', 'skill')}${B('jump', I('ArrowUp', 25) + '<span>跳跃</span><kbd>空格</kbd>', 'skill')}${B('shield', I('Shield', 24) + '<span>反弹</span><kbd>E</kbd>', 'skill')}${touch ? B('auto', I('Snowflake', 36), 'skill auto', '连续投雪球') : ''}</div>
  ${touch ? '<div class="pad"><div id="stick"></div></div>' : ''}<div id="table"></div>`
   if(g.quiet) main.insertAdjacentHTML('beforeend','<div id="winterbar">'+
-      (touch?'左侧移动　右侧转向　轻点投球':'WASD 移动　　F 投球　　G 选座　　L 暮色　　H 隐藏界面　　N 拍明信片')+
+      (forest ? (touch?'沿灯走　到树干向右上坡　长按跳跃升空':'沿灯走到树干，再向右上坡　　长按空格升空　　L 切换天色　　N 拍明信片') :
+      (touch?'左侧移动　右侧转向　轻点投球':'WASD 移动　　F 投球　　G 选座　　L 切换天色　　H 隐藏界面　　N 拍明信片'))+
       '</div>'+B('seat','', 'seat-button'))
   v.frame(g, false, 0, null, true)
   hud()
@@ -1036,9 +1052,10 @@ function act(k) {
   if (match && ['finish','restart','rescue'].includes(k)) return
   sound.enable()
   if(k==='campus'||k==='classroom'){winterHome=k==='classroom';if((winterHome&&parseSpot(location.hash))||(!winterHome&&location.hash==='#winter'))location.hash='';home();return}
+  if(k==='canopy' && opt.firVisit && !match && mode==='home'){winterHome=true;lesson='tree';start();return}
   if(k==='seat'){chooseSeat();return}
   if(k==='photo'){photo();return}
-  if(k==='sky'&&mode==='pause'&&g.quiet){g.dusk=1-g.dusk;resume();return}
+  if(k==='sky'&&mode==='pause'&&g.quiet){toggleSky();resume();return}
   if(k==='fight'&&!match){lesson='fight';start();return}
   if (k.startsWith('club')) {
     opt.club = Number(k.at(-1))
@@ -1116,7 +1133,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener(
   'wheel',
   (e) => {
-    if (mode !== 'play' || mapping || e.ctrlKey) return
+    if (mode !== 'play' || inReveal(g) || mapping || e.ctrlKey) return
     e.preventDefault()
     if (e.shiftKey || e.deltaMode === 1 || (!e.deltaX && v.third() && Math.abs(e.deltaY) >= 80))
       v.zoom(e.deltaY * (e.deltaMode === 1 ? 0.054 : 0.0016))
@@ -1145,6 +1162,11 @@ let liftTouch = null,
   impulse = new Set(),
   tap = null
 document.addEventListener('pointerdown', (e) => {
+  if(mode==='play' && inReveal(g)){
+    if(!match && e.pointerType==='touch' && g.firTime>1 && e.clientY>innerHeight*.89 && e.clientX>innerWidth*.66)
+      advanceReveal(g,duration)
+    return
+  }
   if (mode !== 'play'||liftUI?.active||e.target.closest('#resLift')) return
   let k = e.target.closest('button')?.dataset.key
   if (mapping && !k) {
@@ -1178,6 +1200,7 @@ document.addEventListener('pointerdown', (e) => {
   }
 })
 document.addEventListener('pointermove', (e) => {
+  if(mode==='play' && inReveal(g))return
   if (mapping || mode !== 'play'||liftUI?.active) return
   if (e.pointerType === 'touch') {
     if (e.pointerId === move?.id) {
@@ -1226,6 +1249,11 @@ document.addEventListener('pointerup', up)
 document.addEventListener('pointercancel', up)
 document.addEventListener('keydown', (e) => {
   const k = e.code
+  if(mode==='play' && inReveal(g) && k!=='Escape' && k!=='KeyP'){
+    if(!match && !e.repeat && k==='Space') advanceReveal(g,duration)
+    e.preventDefault()
+    return
+  }
   if(mode==='play'&&!mapping&&liftUI&&(!e.repeat||liftUI.active||k==='KeyT')){
     if(e.repeat&&(liftUI.active||k==='KeyT'))return
     if(liftUI.key(k)){e.preventDefault();return}
@@ -1267,8 +1295,7 @@ document.addEventListener('keydown', (e) => {
     g.cleanView = document.body.classList.toggle('cinema')
   }
   if (k === 'KeyL') {
-    g.dusk = 1 - g.dusk
-    if(!g.solstice){opt.dusk=g.dusk;save()}
+    toggleSky()
     notice(g.dusk ? '圣诞暮光' : '晴日雪景', 0.85)
   }
   if (k === 'KeyM') act('map')
@@ -1319,7 +1346,7 @@ function tick() {
         ? v.aimAt(g, typeof tap === 'object' ? tap : null)
         : null,
   }
-  if(g.quiet&&!cmd.sprint&&!g.me.flying){
+  if(g.quiet&&!g.canopyVisit&&!cmd.sprint&&!g.me.flying){
     const magnitude=Math.max(1,Math.hypot(cmd.x,cmd.z))
     cmd.x*=.396/magnitude;cmd.z*=.396/magnitude
   }
@@ -1344,6 +1371,23 @@ function frame(now) {
   if (mode === 'play') inspect.draw(!mapping, g.me, v)
   const dt = clamp((now - then) / 1000, 0, 0.083)
   then = now
+  if(mode==='play' && inReveal(g)){
+    if(!document.body.classList.contains('reveal')){
+      clean()
+      sound.air(null)
+      acc=0
+      document.body.classList.add('reveal')
+    }
+    if(!match)advanceReveal(g,dt)
+    v.frame(g,false,dt,null)
+    requestAnimationFrame(frame)
+    return
+  }
+  if(document.body.classList.contains('reveal')){sound.cut();document.body.classList.remove('reveal')}
+  if(mode==='play' && g.me.fir && !opt.firVisit){
+    opt.firVisit=true
+    save()
+  }
   liftUI?.hint(mode==='play'&&!mapping)
   if(mode==='play'&&liftUI?.active){
     g.cleanView=true
@@ -1362,11 +1406,11 @@ function frame(now) {
       down('ArrowDown') - down('ArrowUp'),
       !!auto || keys.has('KeyJ'),
     )
-    if(!g.quiet)sound.music()
+    if(!g.quiet && (g.t>0 || !gathering(g)))sound.music()
     sound.air(g.me)
     acc += match ? dt : dt - 0.4 * Math.min(dt, slow)
     slow = Math.max(0, slow - dt)
-    while (acc >= step && mode === 'play') {
+    while (acc >= step && mode === 'play' && !inReveal(g)) {
       tick()
       acc -= step
     }

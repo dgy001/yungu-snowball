@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { make, ellip, group, matte, block, ring, canvas, batch } from './field.js'
-import { fabric, woolen } from './materials.js'
+import { fabric, woolen, evening } from './materials.js'
 import { ground, clamp, tau, uniforms } from './game.js'
 import a0 from './badge0.webp'
 import a1 from './badge1.webp'
@@ -135,11 +135,29 @@ export function player(root, id) {
   const accent = woolen('wool', '#c11d30', 2, 1, 0.8),
     navy = woolen('coat', '#38495f', 2, 1),
     boot = woolen('leather', '#51423c')
+  // A snow bounce on the team colours and a grazing highlight along
+  // the fibres keep silhouettes legible against a backlit sky.
+  for (const clothing of [jacket,knit,accent,navy,boot]) {
+    clothing.onBeforeCompile = shader => {
+      shader.uniforms.twilight = evening
+      shader.fragmentShader = 'uniform float twilight;\n' + shader.fragmentShader.replace(
+        '#include <opaque_fragment>', `
+          vec3 V = normalize(vViewPosition);
+          float fuzz = pow(1.-clamp(dot(normal,V),0.,1.),3.2);
+          vec3 rim = mix(vec3(1.,.752,.479),vec3(.535,.665,.869),twilight);
+          float side = smoothstep(-.56,.69,dot(normal,normalize(vec3(-.7,.61,.17))));
+          outgoingLight += diffuseColor.rgb*vec3(.52,.595,.75)*(.86+.39*max(0.,normal.y));
+          outgoingLight += rim*fuzz*(.046+.36*side);
+          #include <opaque_fragment>`,
+      )
+    }
+  }
   const goggles = matte('#a7bcce', { roughness: 0.115, metalness: 0.95, envMapIntensity: 1.88 })
   goggles.onBeforeCompile = (s) => {
     s.uniforms.landscape = { value: fabric.probe }
+    s.uniforms.twilight = evening
     s.fragmentShader =
-      'uniform sampler2D landscape;\n' +
+      'uniform float twilight;uniform sampler2D landscape;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -148,6 +166,8 @@ export function player(root, id) {
      vec3 mirror=texture2D(landscape,q).rgb;
      float face=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
      outgoingLight=outgoingLight*vec3(.6,.84,1.18)+mirror*vec3(.49,.74,1.24)+vec3(.13,.04,.012)*smoothstep(.08,.7,face);
+     float horizon=exp(-abs(ray.y-.04)*11.);
+     outgoingLight+=horizon*mix(vec3(1.,.496,.128),vec3(.452,.607,.754),twilight)*.37;
      #include <opaque_fragment>`,
       )
   }
@@ -495,7 +515,7 @@ export function player(root, id) {
     upper.rotation.x = 0.11 * v + 0.14 * air - a.spark * 1.48
     upper.rotation.y = 0.19 * swing - (a.arm ? sin(a.arm * 9) * 0.32 : 0)
     head.rotation.y = hero ? 0.265 + 0.088 * sin(t * 0.69) : -0.16 * swing
-    head.rotation.x = hero ? -0.09 + 0.034 * breath : -0.07 * v
+    head.rotation.x = hero ? -0.09 + 0.034 * breath : -0.07 * v - (a.awe || 0)
     const swim = !hero && a.swimming
     if (swim) {
       upper.position.y += 0.024 * breath

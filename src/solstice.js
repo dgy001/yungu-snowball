@@ -14,13 +14,14 @@ export function arrive(game,visit=true){
     Object.assign(p,{x,z,y:5.768,theta:Math.atan2(game.pack.x-x,game.pack.z-z),guard:!p.id&&visit?0:p.guard})
   }
   const [x,z]=begins[0]
-  return {x,z,y:5.768,start:[x,z,visit?-.609:-.15,visit?.129:.005],name:'冬日教室'}
+  return {x,z,y:5.768,start:[x,z,visit?-.593:-.15,visit?.113:.005],name:'冬日教室'}
 }
-export function welcome(I,B){
+export function welcome(I,B,unlocked=false){
   return '<section class="winter-title"><div class="ribbon">'+I('Snowflake',18)+' 云谷雪球大战</div>'+
-    '<div class="winter-name">冬日教室</div>'+
+    '<div class="winter-name">蔽日</div>'+
     '<div class="winter-paths">'+B('play','走进教室'+I('ArrowRight',19),'enter-winter')+
-    B('fight','课间雪仗 <small>90 秒</small>','fight-winter')+'</div></section>'+
+    B('fight','课间雪仗 <small>90 秒</small>','fight-winter')+'</div>'+
+    (unlocked?B('canopy','巨树漫游 '+I('ArrowRight',16),'fir-walk'):'')+'</section>'+
     B('campus','全校比赛'+I('ChevronRight',16),'go-campus')
 }
 

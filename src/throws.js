@@ -23,7 +23,7 @@ function advance(shot, dt) {
   const parts = Math.ceil(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) / throwSpacing(ball.x,ball.y,ball.z))
   for (let i = 1; i <= parts; i++) {
     const f = i / parts
-    if (blocked(ball.x + x*f, ball.y + y*f, ball.z + z*f, 0.05)) {
+    if (blocked(ball.x + x*f, ball.y + y*f, ball.z + z*f, 0.05, ball.owner?.fir)) {
       shot.hidden = true
       return
     }

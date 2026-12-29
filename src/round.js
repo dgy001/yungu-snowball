@@ -22,7 +22,7 @@ export class Round {
       if (['shift','touch','point','save','back','toss','dash','heal','lift','reach','wave','warn','blizzard','bell','reflect','basket'].includes(k))
         this.events.push([k,k === 'basket' ? a : a?.id,k === 'wave' ? b : b?.id,c,d])
     }
-    this.sim = new Simulation({...this.options,emit})
+    this.sim = new Simulation({...this.options,emit,cinematics:true})
     this.sync(members)
   }
   sync(members) {

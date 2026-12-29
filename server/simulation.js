@@ -76,7 +76,7 @@ export class Simulation {
   snapshot() {
     const g = this.game
     return {
-      frame: this.frame, time: g.t, zone: g.zone, control: g.control, progress: g.progress,
+      frame: this.frame, time: g.t, firTime: g.firTime, zone: g.zone, control: g.control, progress: g.progress,
       changeAt: g.changeAt, bells: g.bells.map(b => ({ ...b })),
       done: g.done, standings: g.standings(),
       players: g.p.map((p) => ({

@@ -311,5 +311,165 @@ export function synthesizer(settings) {
       next += 60 / 130 / 2
     }
   }
-  return { play, enable, music, spatial, air }
+  // Cue the score on the same clock as the camera. The bus can fade
+  // independently on a skip, a pause, or a return to the start screen.
+  let movieBus
+  function cut(){
+    if(!movieBus)return
+    movieBus.gain.setTargetAtTime(0,ac.currentTime,.048)
+    movieBus=null
+  }
+  function score(previous,now){
+    if(!ac || !settings.sound)return
+    if(!movieBus){
+      movieBus=ac.createGain()
+      movieBus.connect(master)
+      const room=ac.createConvolver()
+      const tail=ac.createBuffer(2,Math.round(ac.sampleRate*2.3),ac.sampleRate)
+      for(let i=0;i<2;i++){
+        const a=tail.getChannelData(i)
+        for(let j=0;j<a.length;j++)a[j]=(Math.random()*2-1)*Math.exp(-7.12*j/a.length)
+      }
+      room.buffer=tail
+      const wet=ac.createGain()
+      wet.gain.value=.217
+      movieBus.connect(room);room.connect(wet);wet.connect(master)
+    }
+    const hit=t=>t>Math.max(previous,now-.32) && t<=now
+    function voice(f,to,amp,len,attack,delay=0,type='sine',pan=0){
+      const t=ac.currentTime+delay,g=ac.createGain()
+      const source=type==='wind'?ac.createBufferSource():ac.createOscillator()
+      const pitch=type==='wind'?ac.createBiquadFilter():source
+      if(type==='wind'){
+        source.buffer=noise
+        source.loop=true
+        source.playbackRate.value=.532+Math.random()*.64
+        pitch.type='bandpass'
+        pitch.Q.value=.89
+        source.connect(pitch)
+      }else source.type=type
+      pitch.frequency.setValueAtTime(f,t)
+      pitch.frequency.exponentialRampToValueAtTime(to,t+len)
+      pitch.connect(g)
+      g.gain.setValueAtTime(.00001,t)
+      g.gain.linearRampToValueAtTime(amp,t+attack)
+      g.gain.exponentialRampToValueAtTime(.00001,t+len)
+      if(pan && ac.createStereoPanner){
+        const p=ac.createStereoPanner()
+        p.pan.value=pan
+        g.connect(p);p.connect(movieBus)
+      }else g.connect(movieBus)
+      source.start(t)
+      source.stop(t+len+.05)
+    }
+    const swell=(from,to,g,len,attack,pan=0)=>voice(from,to,g,len,attack,0,'wind',pan)
+    if(hit(.04)){
+      swell(1510,407,.039,5.65,1.78,-.57)
+      swell(470,210,.082,5.15,.63,.71)
+    }
+    if(hit(1.78)){
+      voice(71,38,.292,2.91,.146)
+      swell(192,66,.83,2.56,.122)
+      for(let i=0;i<14;i++)voice(4400,1730,.024,.16,.007,i*.049,'wind',.63-i*.07)
+    }
+    for(let i=0;i<7;i++){
+      if(hit(2.64+i*.338))swell(1704,439,.092-i*.009,.316,.042,.46-i*.117)
+    }
+    if(hit(4.57))swell(227,1484,.112,1.81,.59)
+    for(const [t,power] of [[5.18,.53],[5.78,.42],[6.47,.83],[7.44,1],[8.39,.84],[9.71,.79],[10.91,.48],[12.39,.57],[15.73,.41],[19.32,.23],[22.08,.78]]){
+      if(!hit(t))continue
+      swell(143,38,1.46*power,2.98,.091)
+      voice(82,30,.67*power,2.34,.026)
+      voice(51,27,.43*power,3.3,.067)
+      if(t<12)for(let i=0;i<11;i++){
+        const d=.059*i+.023*Math.sin(i*3.41)
+        const pan=Math.cos(t*5+i*4)
+        voice(890+98*i,137+47*i,power*(.236-i*.017),.37,.009,d,'wind',pan)
+        voice(3789,1218,.055*power,.182,.005,d+.024,'wind',-.74*pan)
+      }
+    }
+    for(const t of [5.95,7.31,8.92,10.17,12.43,14.36,15.49,18.92,22.4]){
+      if(hit(t)){
+        swell(180,1054,.208,3.41,1.31,Math.sin(t))
+        swell(440,133,.43,2.51,.37,Math.cos(t))
+      }
+    }
+    // A long bending groan precedes the snap. The first crack travels
+    // past the listener; another one answers from the opposite stand.
+    if(hit(4.99)){
+      for(let i=0;i<23;i++){
+        const f=i/22,d=.78*f+.026*Math.sin(i*3.15)
+        voice(2830-1840*f,351,.106,.32,.006,d,'wind',-.9+1.7*f)
+        voice(358+87*f,73,.092,.13,.004,d+.012,'triangle',.79-1.4*f)
+      }
+    }
+    for(const start of [5.92,7.12,8.71,12.84]){
+      if(!hit(start))continue
+      const side=start>8?-.46:.61
+      swell(72,168,.68,3.16,.61,side)
+      for(const [tone,gain] of [[49,.19],[99.4,.056],[146.3,.047],[203,.024]])
+        voice(tone*.83,tone*1.15,gain,2.71,.517,.14,'triangle',side)
+      for(let i=0;i<17;i++){
+        const d=.568+i*.032+i*i*.0011
+        voice(1560-i*43,153,.113,.44,.007,d,'wind',side-i*.031)
+      }
+    }
+    if(hit(19.51)){
+      for(let i=0;i<3;i++)voice(1174.66*(1+i*.5),1173*(1+i*.5),.032,1.91,.013,i*.315,'sine',.47-i*.37)
+    }
+    if(hit(23.66)){
+      swell(2612,270,.169,3.7,.11)
+      for(const ratio of [1,2.004,2.987,4.115])voice(587.33*ratio,586.6*ratio, .171/ratio,4.84/ratio,.013)
+    }
+    // At the cut we hear the long brass overtone decay into air under
+    // the branches. The clock and the bus are shared with skip and pause.
+    if(hit(25.8)){
+      swell(640,163,.152,5.14,.64,-.49)
+      swell(161,280,.11,4.72,.42,.52)
+      for(const ratio of [1.,2.004,2.991,4.04])
+        voice(293.66*ratio,293.09*ratio,.087/ratio,5.69/Math.sqrt(ratio),.031,.025,'sine',.19)
+    }
+    if(!settings.music)return
+    const hz=n=>146.832*2**(n/12)
+    function string(n,dur,vol,offset){
+      const v=ac.createGain(), t=ac.currentTime+offset
+      const low=ac.createBiquadFilter()
+      low.type='lowpass'
+      low.frequency.setValueAtTime(341,t)
+      low.frequency.linearRampToValueAtTime(n<0?712:1684,t+dur*.45)
+      low.frequency.linearRampToValueAtTime(480,t+dur)
+      v.gain.setValueAtTime(.0001,t)
+      v.gain.linearRampToValueAtTime(vol,t+dur*.36)
+      v.gain.setTargetAtTime(.0001,t+dur*.59,dur*.133)
+      low.connect(v);v.connect(movieBus)
+      for(const d of [-7,.3,5]){
+        const s=ac.createOscillator()
+        s.type=d===.3?'sine':'triangle'
+        s.frequency.value=hz(n)
+        s.detune.setValueAtTime(d-3,t)
+        s.detune.linearRampToValueAtTime(d+1,t+.87)
+        s.detune.linearRampToValueAtTime(d-2,t+dur)
+        s.connect(low);s.start(t);s.stop(t+dur*1.36)
+      }
+    }
+    const chords=[
+      [.08,4.24,.19,[0,7,14,17,26]], [2.71,3.16,.29,[-5,0,9,16,21]],
+      [5.28,3.48,.52,[-12,-5,0,2,15]], [7.23,4.46,.8,[-15,-8,-3,4,12,16]],
+      [9.82,4.27,.89,[-17,-10,-5,2,7,14]], [12.37,4.66,.98,[-19,-12,-7,0,9,16,21]],
+      [15.22,4.1,.91,[-17,-10,-5,2,9,14,19]], [17.56,2.39,.54,[-15,-8,0,4,16]],
+      [19.22,4.79,1.15,[-12,-5,0,7,14,16,21,26]],[21.81,2.98,.94,[-17,-10,-3,2,7,14,19]],
+      [23.58,3.45,1.09,[-12,-5,0,4,7,14,19,24]],
+      [25.65,4.93,.692,[-24,-12,-5,0,7,14,16,24]],
+    ]
+    for(const [t,len,amp,notes] of chords)if(hit(t))
+      notes.forEach((n,i)=>string(n,len,(i<2?.057:.024)*amp,i*.039))
+    for(const [t,n] of [[.41,26],[2.69,21],[9.83,16],[12.48,19],[16.33,21],[18.36,19],[19.47,26],[20.9,28],[22.64,31],[23.72,36],[25.19,31],[26.78,26],[28.39,24]]){
+      if(hit(t)){
+        const f=hz(n)
+        voice(f,f*.999,.05,3.9,.021)
+        voice(f*2.002,f*2,.015,1.74,.029,.114)
+      }
+    }
+  }
+  return { play, enable, music, spatial, air, score, cut }
 }
